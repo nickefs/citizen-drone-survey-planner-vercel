@@ -19,7 +19,7 @@
   const waypointRange = document.getElementById('waypointRange');
   const mobile = window.matchMedia('(pointer: coarse)').matches;
   const embedded = window.self !== window.top;
-  const settingIds = ['altInput', 'sensorWidthInput', 'sensorHeightInput', 'focalLengthInput', 'imageWidthInput', 'imageHeightInput', 'frontOverlapInput', 'sideOverlapInput', 'turnaroundInput'];
+  const settingIds = ['altInput', 'sensorWidthInput', 'sensorHeightInput', 'focalLengthInput', 'imageWidthInput', 'imageHeightInput', 'frontOverlapInput', 'sideOverlapInput', 'turnaroundInput', 'flightTimeInput'];
 
   function planForNewTab() {
     const polygon = getMainPolygonLatLngs();
@@ -37,10 +37,11 @@
     if (!raw || raw.length > 20000) return;
     try {
       const plan = JSON.parse(raw);
-      if (!Array.isArray(plan.settings) || plan.settings.length !== settingIds.length) return;
+      // Links made before the flight-time setting have one value fewer; they still restore.
+      if (!Array.isArray(plan.settings) || plan.settings.length < settingIds.length - 1 || plan.settings.length > settingIds.length) return;
       settingIds.forEach((id, index) => {
         const value = Number(plan.settings[index]);
-        if (Number.isFinite(value)) document.getElementById(id).value = String(value);
+        if (index < plan.settings.length && Number.isFinite(value)) document.getElementById(id).value = String(value);
       });
       updateGsdReadout();
       if (Array.isArray(plan.polygon) && plan.polygon.length >= 3 && plan.polygon.length <= 200 && plan.polygon.every(point => Array.isArray(point) && point.length === 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]) && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180)) {
@@ -116,9 +117,76 @@
       icon: L.divIcon({ className: 'area-corner-marker', html: '<span></span>', iconSize: [28, 28], iconAnchor: [14, 14] })
     });
     marker.cornerIndex = index;
-    marker.on('drag', () => onMove(marker.getLatLng(), index));
+    marker.on('drag', () => { onMove(marker.getLatLng(), index); refreshFlightMeterSoon(); });
     return marker;
   }
+
+  // Flight-time meter: updates while corners are placed or dragged, and uses the
+  // generated route once there is one.
+  const meter = document.getElementById('flightMeter');
+  const meterValue = document.getElementById('flightMeterValue');
+  const meterBar = document.getElementById('flightMeterBar');
+  const meterFill = document.getElementById('flightMeterFill');
+  const meterHint = document.getElementById('flightMeterHint');
+  const mapMeter = document.getElementById('mapFlightMeter');
+  const mapMeterValue = document.getElementById('mapFlightValue');
+  const mapMeterFill = document.getElementById('mapFlightFill');
+  document.querySelectorAll('.flight-meter-limit').forEach(mark => { mark.style.left = `${flightTime.SAFE_SHARE * 100}%`; });
+  function formatArea(m2) {
+    const locale = ui.language === 'el' ? 'el-GR' : 'en-US';
+    if (m2 < 10000) return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(Math.round(m2 / 10) * 10)} m²`;
+    return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 2 }).format(m2 / 10000)} ha`;
+  }
+  function meterPolygon() {
+    if (drawing) return corners.length >= 3 ? corners.map(point => ({ lat: point.lat, lon: point.lng })) : null;
+    return getMainPolygonLatLngs();
+  }
+  function refreshFlightMeter() {
+    const minutes = readRangeNumber('flightTimeInput', 13, 1, 120);
+    const alt = readRangeNumber('altInput', DEFAULT_ALT, 1, 500);
+    const home = homeLatLng ? { lat: homeLatLng.lat, lon: homeLatLng.lng } : null;
+    const polygon = meterPolygon();
+    let estimate = polygon ? flightTime.estimatePolygon(polygon, home, {
+      camera: readCameraSettings(), alt, turnaround: readRangeNumber('turnaroundInput', DEFAULT_TURNAROUND, 0, 100)
+    }) : null;
+    if (estimate && points.length) {
+      const exact = flightTime.routeTime(points, home, Number(points[0].alt_m) || alt);
+      estimate = { ...estimate, seconds: exact.seconds, distance: exact.distance };
+    }
+    if (estimate) estimate.fixedSeconds = flightTime.fixedSeconds(polygon, home, alt);
+    const state = flightTime.budget(estimate, minutes);
+    const tone = estimate ? state.tone : 'idle';
+    const pct = Math.round(state.share * 100);
+    const time = flightTime.formatMinutes(estimate ? estimate.seconds : 0);
+    const value = ui.t('meter.value', { time, limit: minutes });
+    meter.className = `flight-meter tone-${tone}`;
+    mapMeter.className = `map-flight-meter tone-${tone}`;
+    meterValue.textContent = value;
+    mapMeterValue.textContent = value;
+    meterFill.style.width = mapMeterFill.style.width = `${Math.min(100, pct)}%`;
+    meterBar.setAttribute('aria-valuenow', String(Math.min(100, pct)));
+    meterBar.setAttribute('aria-valuetext', `${value} (${pct}%)`);
+    mapMeter.hidden = !estimate;
+    if (!estimate) {
+      meterHint.textContent = ui.t('meter.none');
+      return;
+    }
+    const safe = Math.round(state.safeSeconds / 6) / 10;
+    const parts = [ui.t(`meter.${state.tone}`, { safe, limit: minutes, pct })];
+    if (state.maxAreaM2 != null) parts.push(ui.t('meter.max', { max: formatArea(state.maxAreaM2) }));
+    if (!home) parts.push(ui.t('meter.noHome'));
+    meterHint.textContent = parts.join(' ');
+  }
+  let meterFrame = 0;
+  function refreshFlightMeterSoon() {
+    if (meterFrame) return;
+    meterFrame = requestAnimationFrame(() => { meterFrame = 0; refreshFlightMeter(); });
+  }
+  settingIds.forEach(id => document.getElementById(id).addEventListener('input', refreshFlightMeterSoon));
+  ['survey:home', 'survey:route', 'survey:clear', 'survey:language'].forEach(name => document.addEventListener(name, refreshFlightMeterSoon));
+  map.on(L.Draw.Event.CREATED, refreshFlightMeterSoon);
+  map.on(L.Draw.Event.DELETED, refreshFlightMeterSoon);
+  refreshFlightMeterSoon();
   function renderDraftShape() {
     draftShapes.clearLayers();
     if (corners.length >= 3) {
@@ -145,6 +213,7 @@
       ui.message(areaStatus, 'area.placed', { count, corners: cornersLabel });
       areaStatus.classList.toggle('ready', count >= 3);
     }
+    refreshFlightMeterSoon();
   }
   function stopDrawing() {
     drawing = false;
@@ -158,6 +227,7 @@
     map.getContainer().classList.remove('is-drawing');
     setHomeBtn.disabled = false;
     ui.message(mapHint, 'map.areaReady');
+    refreshFlightMeterSoon();
   }
   function updateAreaHandles(layer) {
     areaHandles.clearLayers();

@@ -27,21 +27,23 @@
       </div>
       <div class="sidebar-heading"><span class="eyebrow">FLIGHT PLANNING</span><h1>Plan your survey</h1><p>Draw an area, choose your flight settings, and review the route before exporting it.</p></div>
 
-      <section class="control-section" aria-labelledby="area-title"><div class="section-heading"><span class="step-number">01</span><h2 id="area-title">Survey area</h2></div><p id="areaInstructions">Choose Draw area, then click the map to place corners. Drag a corner to adjust it.</p><p id="areaStatus" class="inline-state">No area drawn yet</p></section>
+      <section class="control-section" aria-labelledby="area-title"><div class="section-heading"><span class="step-number">01</span><h2 id="area-title">Survey area</h2></div><p id="areaInstructions">Choose Draw area, then click the map to place corners. Drag a corner to adjust it.</p><p id="areaStatus" class="inline-state">No area drawn yet</p>
+        <div id="flightMeter" class="flight-meter tone-idle"><div class="flight-meter-head"><span id="flightMeterLabel">Estimated flight time</span><strong id="flightMeterValue">0:00</strong></div><div id="flightMeterBar" class="flight-meter-bar" role="meter" aria-labelledby="flightMeterLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="flightMeterFill"></i><b class="flight-meter-limit" aria-hidden="true"></b></div><p id="flightMeterHint" class="flight-meter-hint" aria-live="polite">Draw an area to see how much of the battery the flight needs.</p></div></section>
 
       <section class="control-section" aria-labelledby="flight-title"><div class="section-heading"><span class="step-number">02</span><h2 id="flight-title">Flight settings</h2></div><label class="field-label" for="altInput">Altitude above ground <span>metres</span></label><input id="altInput" type="number" value="10" step="1" min="1" max="500" inputmode="decimal" /><div class="setting-row"><button id="setHomeBtn" type="button" title="Choose a takeoff point on the map">Set home point</button><button id="clearHomeBtn" type="button" title="Remove the home point" disabled>Clear</button></div><p id="homeStatus" class="field-hint">Set Home on the map before generating a route. The CSV contains survey waypoints only.</p><button id="settingsBtn" class="settings-toggle" type="button" aria-controls="settingsPanel">Camera and overlap settings <span aria-hidden="true">⌄</span></button>
-        <div id="settingsPanel" aria-labelledby="settingsTitle"><div class="settingsHeader"><div id="settingsTitle" class="settingsTitle">Camera and overlap</div><button id="closeSettingsBtn" type="button" aria-label="Close settings">Close</button></div><div class="settingsGrid"><label for="sensorWidthInput">Sensor W/H (mm)</label><input id="sensorWidthInput" aria-label="Sensor width in millimetres" type="number" value="3.68" step="0.01" min="0.01" /><input id="sensorHeightInput" aria-label="Sensor height in millimetres" type="number" value="2.76" step="0.01" min="0.01" /><label for="focalLengthInput">Focal length (mm)</label><input id="focalLengthInput" class="wide" type="number" value="3.04" step="0.01" min="0.01" /><label for="imageWidthInput">Image W/H (px)</label><input id="imageWidthInput" aria-label="Image width in pixels" type="number" value="3280" step="1" min="1" /><input id="imageHeightInput" aria-label="Image height in pixels" type="number" value="2474" step="1" min="1" /><label for="frontOverlapInput">Overlap F/S (%)</label><input id="frontOverlapInput" aria-label="Front overlap percentage" type="number" value="25" step="1" min="0" max="95" /><input id="sideOverlapInput" aria-label="Side overlap percentage" type="number" value="25" step="1" min="0" max="95" /><label for="turnaroundInput">Turnaround (m)</label><input id="turnaroundInput" class="wide" type="number" value="3" step="0.5" min="0" max="100" /></div><div class="gsdReadout"><span>Estimated ground resolution</span><strong id="gsdValue" class="gsdValue">-- cm/px</strong></div><p class="settingsHint">These settings apply when you generate the route.</p></div>
+        <div id="settingsPanel" aria-labelledby="settingsTitle"><div class="settingsHeader"><div id="settingsTitle" class="settingsTitle">Camera and overlap</div><button id="closeSettingsBtn" type="button" aria-label="Close settings">Close</button></div><div class="settingsGrid"><label for="sensorWidthInput">Sensor W/H (mm)</label><input id="sensorWidthInput" aria-label="Sensor width in millimetres" type="number" value="3.68" step="0.01" min="0.01" /><input id="sensorHeightInput" aria-label="Sensor height in millimetres" type="number" value="2.76" step="0.01" min="0.01" /><label for="focalLengthInput">Focal length (mm)</label><input id="focalLengthInput" class="wide" type="number" value="3.04" step="0.01" min="0.01" /><label for="imageWidthInput">Image W/H (px)</label><input id="imageWidthInput" aria-label="Image width in pixels" type="number" value="3280" step="1" min="1" /><input id="imageHeightInput" aria-label="Image height in pixels" type="number" value="2474" step="1" min="1" /><label for="frontOverlapInput">Overlap F/S (%)</label><input id="frontOverlapInput" aria-label="Front overlap percentage" type="number" value="25" step="1" min="0" max="95" /><input id="sideOverlapInput" aria-label="Side overlap percentage" type="number" value="25" step="1" min="0" max="95" /><label for="turnaroundInput">Turnaround (m)</label><input id="turnaroundInput" class="wide" type="number" value="3" step="0.5" min="0" max="100" /><label for="flightTimeInput">Flight time (min)</label><input id="flightTimeInput" class="wide" type="number" value="13" step="0.5" min="1" max="120" title="Flight time on a full battery" /></div><div class="gsdReadout"><span>Estimated ground resolution</span><strong id="gsdValue" class="gsdValue">-- cm/px</strong></div><p class="settingsHint">These settings apply when you generate the route.</p></div>
       </section>
 
       <section class="control-section action-section" aria-labelledby="route-title"><div class="section-heading"><span class="step-number">03</span><h2 id="route-title">Generate route</h2></div><button id="floatingSurveyBtn" class="primary-action" type="button" onclick="sendPolygonToServer()">Generate survey route <span aria-hidden="true">→</span></button><p id="routeStatus" class="route-status" role="status" aria-live="polite">Draw an area and set Home to get started.</p><div id="routeResult" class="route-result" hidden><div><span>Waypoints</span><strong id="waypointCount">0</strong></div><div><span>Route length</span><strong id="routeDistance">0 m</strong></div></div><button id="exportCsvBtn" class="export-action" type="button" disabled>Download waypoint CSV <span aria-hidden="true">↓</span></button><p class="safety-note">Review the route against terrain, airspace, and aircraft limits before flying.</p></section>
       <section id="waypointPanel" class="control-section waypoint-panel" aria-labelledby="waypoints-title" hidden><div class="section-heading"><span class="step-number">04</span><h2 id="waypoints-title">Waypoints</h2></div><p>Select a waypoint to locate it on the map. The CSV contains the full route.</p><div id="selectedWaypoint" class="selected-waypoint" role="status" aria-live="polite"></div><ol id="waypointList" class="waypoint-list"></ol><div class="waypoint-pages"><button id="waypointPrev" type="button" aria-label="Previous waypoints">Previous</button><span id="waypointRange"></span><button id="waypointNext" type="button" aria-label="Next waypoints">Next</button></div></section>
     </aside>
-    <section class="map-pane" aria-label="Interactive survey map"><div id="map"></div><div class="map-top"><p id="mapHint" class="map-hint">Choose Draw area to outline a survey area.</p><button id="locateBtn" class="map-button locate-button" type="button" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button id="expandMapBtn" class="map-button" type="button" aria-pressed="false"><span id="expandMapLabel">Full map</span> <span id="expandMapIcon" aria-hidden="true">⤢</span></button></div><div id="areaDrawControls" class="area-draw-controls"><button id="startAreaBtn" class="map-button map-primary" type="button">Draw area</button><div id="cornerControls" hidden><button id="undoCornerBtn" class="map-button" type="button">Undo</button><button id="finishAreaBtn" class="map-button map-primary" type="button">Finish area</button><button id="cancelAreaBtn" class="map-button" type="button">Cancel</button></div></div><div id="mapGsd" class="map-gsd" aria-live="polite"><span>GSD</span><strong id="mapGsdValue">-- cm/px</strong><small id="mapGsdAltitude">at 10 m altitude</small></div><div id="mapRouteSummary" class="map-route-summary" role="status" aria-live="polite" hidden><span id="mapRouteSummaryText"></span></div></section>
+    <section class="map-pane" aria-label="Interactive survey map"><div id="map"></div><div class="map-top"><p id="mapHint" class="map-hint">Choose Draw area to outline a survey area.</p><button id="locateBtn" class="map-button locate-button" type="button" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button id="expandMapBtn" class="map-button" type="button" aria-pressed="false"><span id="expandMapLabel">Full map</span> <span id="expandMapIcon" aria-hidden="true">⤢</span></button></div><div id="areaDrawControls" class="area-draw-controls"><button id="startAreaBtn" class="map-button map-primary" type="button">Draw area</button><div id="cornerControls" hidden><button id="undoCornerBtn" class="map-button" type="button">Undo</button><button id="finishAreaBtn" class="map-button map-primary" type="button">Finish area</button><button id="cancelAreaBtn" class="map-button" type="button">Cancel</button></div></div><div id="mapGsd" class="map-gsd" aria-live="polite"><span>GSD</span><strong id="mapGsdValue">-- cm/px</strong><small id="mapGsdAltitude">at 10 m altitude</small></div><div class="map-bottom-right"><div id="mapFlightMeter" class="map-flight-meter tone-idle" hidden><div class="map-flight-head"><span id="mapFlightLabel">FLIGHT</span><strong id="mapFlightValue">0:00</strong></div><div class="flight-meter-bar" aria-hidden="true"><i id="mapFlightFill"></i><b class="flight-meter-limit"></b></div></div><div id="mapRouteSummary" class="map-route-summary" role="status" aria-live="polite" hidden><span id="mapRouteSummaryText"></span></div></div></section>
   </main>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
   <script src="/preferences.js"></script>
+  <script src="/flight-time.js"></script>
 
   <script>
     const DEFAULT_ALT = 10;
@@ -81,6 +83,18 @@
       return Number.isFinite(v) && v >= min && v <= max ? v : fallback;
     }
 
+    function readCameraSettings() {
+      return {
+        sensor_width_mm: readPositiveNumber('sensorWidthInput', DEFAULT_CAMERA.sensor_width_mm),
+        sensor_height_mm: readPositiveNumber('sensorHeightInput', DEFAULT_CAMERA.sensor_height_mm),
+        focal_length_mm: readPositiveNumber('focalLengthInput', DEFAULT_CAMERA.focal_length_mm),
+        image_width_px: Math.round(readPositiveNumber('imageWidthInput', DEFAULT_CAMERA.image_width_px)),
+        image_height_px: Math.round(readPositiveNumber('imageHeightInput', DEFAULT_CAMERA.image_height_px)),
+        front_overlap_pct: readRangeNumber('frontOverlapInput', DEFAULT_CAMERA.front_overlap_pct, 0, 95),
+        side_overlap_pct: readRangeNumber('sideOverlapInput', DEFAULT_CAMERA.side_overlap_pct, 0, 95)
+      };
+    }
+
     function computeGsdCmPerPixel() {
       const altitude = readRangeNumber('altInput', DEFAULT_ALT, 1, 500);
       const sensorWidth = readPositiveNumber('sensorWidthInput', DEFAULT_CAMERA.sensor_width_mm);
@@ -116,6 +130,7 @@
     bindClamp('frontOverlapInput', 0, 95);
     bindClamp('sideOverlapInput', 0, 95);
     bindClamp('turnaroundInput', 0, 100);
+    bindClamp('flightTimeInput', 1, 120);
     [
       'altInput',
       'sensorWidthInput',
@@ -180,8 +195,10 @@
       homeMarker.on("dragend", () => {
         homeLatLng = homeMarker.getLatLng();
         if (lastWaypoints.length || generateBtn.disabled) clearRoute();
+        document.dispatchEvent(new Event('survey:home'));
       });
       if (lastWaypoints.length || generateBtn.disabled) clearRoute();
+      document.dispatchEvent(new Event('survey:home'));
     }
 
     function routeViewBounds(waypoints) {
@@ -251,6 +268,7 @@
         homeMarker = null;
       }
       if (lastWaypoints.length || generateBtn.disabled) clearRoute();
+      document.dispatchEvent(new Event('survey:home'));
     });
 
     map.on("click", (e) => {
@@ -378,15 +396,7 @@
       const payload = {
         polygon,
         altitude_m: altitude,
-        camera: {
-          sensor_width_mm: readPositiveNumber('sensorWidthInput', DEFAULT_CAMERA.sensor_width_mm),
-          sensor_height_mm: readPositiveNumber('sensorHeightInput', DEFAULT_CAMERA.sensor_height_mm),
-          focal_length_mm: readPositiveNumber('focalLengthInput', DEFAULT_CAMERA.focal_length_mm),
-          image_width_px: Math.round(readPositiveNumber('imageWidthInput', DEFAULT_CAMERA.image_width_px)),
-          image_height_px: Math.round(readPositiveNumber('imageHeightInput', DEFAULT_CAMERA.image_height_px)),
-          front_overlap_pct: readRangeNumber('frontOverlapInput', DEFAULT_CAMERA.front_overlap_pct, 0, 95),
-          side_overlap_pct: readRangeNumber('sideOverlapInput', DEFAULT_CAMERA.side_overlap_pct, 0, 95)
-        },
+        camera: readCameraSettings(),
         turnaround_m: readRangeNumber('turnaroundInput', DEFAULT_TURNAROUND, 0, 100)
       };
 
