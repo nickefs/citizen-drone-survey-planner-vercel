@@ -112,7 +112,26 @@ input { font-size: 16px !important; }
 .workspace.map-expanded .sidebar { display: none; }
 .workspace.map-expanded .map-pane { width: 100%; height: 100%; min-height: 0; }
 body.map-expanded { overflow: hidden; }
-.map-route-summary { position: absolute; z-index: 600; right: 18px; bottom: 28px; padding: 6px 9px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
+.flight-meter { margin-top: 14px; padding: 11px 12px; border: 1px solid #e4e4e7; border-left: 4px solid #c3c3ca; border-radius: 8px; background: #fff; }
+.flight-meter-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; font-weight: 700; }
+.flight-meter-head strong { font-size: 14px; white-space: nowrap; }
+.flight-meter-bar { position: relative; height: 8px; margin-top: 8px; border-radius: 4px; background: #e4e4e7; }
+.flight-meter-bar i { display: block; height: 100%; width: 0; border-radius: 4px; background: #585860; transition: width .15s ease-out; }
+.flight-meter-limit { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: #111113; }
+.control-section .flight-meter-hint { margin-top: 8px; font-size: 12px; line-height: 1.45; }
+.tone-ok .flight-meter-bar i { background: #1a7f37; } .flight-meter.tone-ok, .map-flight-meter.tone-ok { border-left-color: #1a7f37; }
+.tone-caution .flight-meter-bar i { background: #b26a00; } .flight-meter.tone-caution, .map-flight-meter.tone-caution { border-left-color: #b26a00; }
+.tone-over .flight-meter-bar i { background: #c62828; } .flight-meter.tone-over, .map-flight-meter.tone-over { border-left-color: #c62828; }
+.flight-meter.tone-over .flight-meter-head strong { color: #c62828; }
+@media (prefers-reduced-motion: reduce) { .flight-meter-bar i { transition: none; } }
+.map-bottom-right { position: absolute; z-index: 600; right: 18px; bottom: 28px; display: flex; flex-direction: column; align-items: flex-end; gap: 6px; pointer-events: none; }
+.map-flight-meter { width: 176px; padding: 6px 9px 8px; border-left: 4px solid #c3c3ca; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.18); color: #111113; }
+.map-flight-meter[hidden] { display: none; }
+.map-flight-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; }
+.map-flight-head span { font-size: 9px; font-weight: 800; letter-spacing: .08em; }
+.map-flight-head strong { font-size: 11px; white-space: nowrap; }
+.map-flight-meter .flight-meter-bar { height: 6px; margin-top: 5px; }
+.map-route-summary { padding: 6px 9px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
 .map-gsd { position: absolute; z-index: 600; left: 18px; top: 18px; display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; background: rgba(255,255,255,.96); box-shadow: 0 4px 16px rgba(0,0,0,.18); color: #111113; pointer-events: none; white-space: nowrap; }
 .map-gsd > span { font-size: 9px; font-weight: 800; letter-spacing: .08em; }
 .map-gsd strong { font-size: 12px; }
@@ -159,7 +178,8 @@ body.map-expanded { overflow: hidden; }
   .map-top { top: 12px; right: 12px; left: 12px; display: grid; grid-template-columns: 1fr auto; row-gap: 7px; max-width: none; justify-items: end; }
   .map-hint { grid-column: 1 / -1; grid-row: 2; justify-self: start; max-width: 100%; padding: 7px 9px; font-size: 11px; }
   #expandMapBtn { grid-column: 2; grid-row: 1; padding: 8px 9px; font-size: 11px; }
-  .map-route-summary { right: 12px; bottom: 28px; max-width: calc(100% - 24px); }
+  .map-bottom-right { right: 12px; bottom: 66px; max-width: calc(100% - 24px); }
+  .map-route-summary { max-width: 100%; }
   .map-gsd { left: 12px; top: 18px; }
   .area-draw-controls { left: 12px; right: 12px; bottom: 12px; }
 }
@@ -205,6 +225,8 @@ html[data-effective-theme="dark"] .map-hint,
 html[data-effective-theme="dark"] .map-button,
 html[data-effective-theme="dark"] .map-gsd,
 html[data-effective-theme="dark"] .map-route-summary,
+html[data-effective-theme="dark"] .map-flight-meter,
+html[data-effective-theme="dark"] .flight-meter,
 html[data-effective-theme="dark"] .waypoint-pages button,
 html[data-effective-theme="dark"] .waypoint-list button,
 html[data-effective-theme="dark"] .leaflet-popup-content-wrapper,
@@ -229,3 +251,9 @@ html[data-effective-theme="dark"] .setting-row button.active { background: #3035
 html[data-effective-theme="dark"] .leaflet-bar a,
 html[data-effective-theme="dark"] .leaflet-bar a:hover { background: #1b1e22 !important; color: #f4f4f5 !important; border-color: #545b67 !important; }
 html[data-effective-theme="dark"] .route-status.error { color: #ff9a9a !important; }
+html[data-effective-theme="dark"] .flight-meter-bar { background: #343943; }
+html[data-effective-theme="dark"] .flight-meter-limit { background: #f4f4f5; }
+html[data-effective-theme="dark"] .tone-ok .flight-meter-bar i { background: #4ade80; }
+html[data-effective-theme="dark"] .tone-caution .flight-meter-bar i { background: #fcd34d; }
+html[data-effective-theme="dark"] .tone-over .flight-meter-bar i { background: #ff9a9a; }
+html[data-effective-theme="dark"] .flight-meter.tone-over .flight-meter-head strong { color: #ff9a9a; }
