@@ -5,13 +5,13 @@
 
 // ---- Business/API types (όχι στο nqt_helpers) ----
 struct CameraSpec {
-    double frontOverlapPct{70};
-    double sideOverlapPct{60};
-    double sensorWidth_mm{6.45};
-    double sensorHeight_mm{4.80};
-    double focalLength_mm{4.5};
-    int    imageWidth_px{4000};
-    int    imageHeight_px{3000};
+    double frontOverlapPct{-1};
+    double sideOverlapPct{-1};
+    double sensorWidth_mm{0};
+    double sensorHeight_mm{0};
+    double focalLength_mm{0};
+    int    imageWidth_px{0};
+    int    imageHeight_px{0};
 };
 
 enum class EntryCorner : uint8_t {
