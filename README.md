@@ -207,7 +207,7 @@ Example request body:
 }
 ```
 
-Home is required. The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type.
+Home is required. The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. The CSV export repeats that spacing on every line in the `trigger_m` column, so the companion computer triggers photos at the planned overlap.
 
 ## Deployment
 
