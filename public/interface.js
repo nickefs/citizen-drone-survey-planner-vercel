@@ -17,6 +17,7 @@
   const prevButton = document.getElementById('waypointPrev');
   const nextButton = document.getElementById('waypointNext');
   const waypointRange = document.getElementById('waypointRange');
+  const resetButton = document.getElementById('resetPlanBtn');
   const mobile = window.matchMedia('(pointer: coarse)').matches;
   const embedded = window.self !== window.top;
   const settingIds = ['altInput', 'sensorWidthInput', 'sensorHeightInput', 'focalLengthInput', 'imageWidthInput', 'imageHeightInput', 'frontOverlapInput', 'sideOverlapInput', 'turnaroundInput', 'flightTimeInput'];
@@ -87,6 +88,33 @@
   document.addEventListener('keydown', event => {
     if (event.key === 'Escape' && workspace.classList.contains('map-expanded')) setFullMap(false);
   });
+
+  // Guided steps: draw area -> set home -> generate -> download. Only the button
+  // for the next step is highlighted. This is display only; it never blocks a button.
+  function scrollToElement(element) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+  }
+  const scrollToMap = () => scrollToElement(document.querySelector('.map-pane'));
+  function scrollToSettings() {
+    if (workspace.classList.contains('map-expanded')) setFullMap(false);
+    scrollToElement(document.getElementById('flight-title').closest('.control-section'));
+  }
+  function refreshSteps() {
+    const hasArea = !drawing && drawnItems.getLayers().length > 0;
+    const hasHome = Boolean(homeLatLng);
+    const hasRoute = lastWaypoints.length > 0;
+    setHomeBtn.classList.toggle('is-next', !hasHome);
+    generateBtn.classList.toggle('is-next', hasArea && hasHome && !hasRoute);
+    exportBtn.classList.toggle('is-next', hasRoute);
+    ui.message(startAreaButton, hasArea ? 'map.toSettings' : 'map.draw');
+    resetButton.hidden = !hasArea;
+    if (drawing) return;   // updateDraft() owns the hint while corners are placed
+    if (pickHomeMode) ui.message(mapHint, mobile ? 'map.pickHomeTouch' : 'map.pickHomeMouse');
+    else if (hasRoute) ui.message(mapHint, 'map.routeReady');
+    else if (hasArea) ui.message(mapHint, hasHome ? 'map.homeReady' : 'map.areaReady');
+    else ui.message(mapHint, mobile ? 'map.startTouch' : 'map.startMouse');
+  }
 
   // Use the same drawing controls on mouse and touch. A point is added only
   // after a short stationary press, so panning never creates corners.
@@ -226,7 +254,7 @@
     cornerControls.hidden = true;
     map.getContainer().classList.remove('is-drawing');
     setHomeBtn.disabled = false;
-    ui.message(mapHint, 'map.areaReady');
+    refreshSteps();
     refreshFlightMeterSoon();
   }
   function updateAreaHandles(layer) {
@@ -248,8 +276,24 @@
   map.on(L.Draw.Event.CREATED, event => updateAreaHandles(event.layer));
   map.on(L.Draw.Event.DELETED, () => areaHandles.clearLayers());
   ui.message(document.getElementById('areaInstructions'), mobile ? 'map.instructionsTouch' : 'map.instructionsMouse');
-  ui.message(mapHint, mobile ? 'map.startTouch' : 'map.startMouse');
+  refreshSteps();
+  ['survey:home', 'survey:route', 'survey:clear'].forEach(name => document.addEventListener(name, refreshSteps));
+  document.addEventListener('survey:route', scrollToMap);
+  setHomeBtn.addEventListener('click', () => {
+    refreshSteps();
+    if (pickHomeMode) scrollToMap();
+  });
+  resetButton.addEventListener('click', () => {
+    clearHome();
+    drawnItems.clearLayers();
+    map.fire(L.Draw.Event.DELETED);
+    showStatus('route.start');
+  });
   startAreaButton.addEventListener('click', () => {
+    if (drawnItems.getLayers().length) {
+      scrollToSettings();
+      return;
+    }
     drawing = true;
     map.doubleClickZoom.disable();
     pickHomeMode = false;
@@ -324,7 +368,7 @@
     locateButton.classList.add('active');
     if (locationHintShown) {
       locationHintShown = false;
-      ui.message(mapHint, drawnItems.getLayers().length ? 'map.areaReady' : (mobile ? 'map.startTouch' : 'map.startMouse'));
+      refreshSteps();
     }
     if (followPending) {
       followPending = false;
@@ -447,7 +491,6 @@
     waypointList.replaceChildren();
     selectedWaypoint.replaceChildren();
     document.getElementById('routeDistance').textContent = '0 m';
-    ui.message(mapHint, drawnItems.getLayers().length ? 'map.areaReady' : (mobile ? 'map.startTouch' : 'map.startMouse'));
   });
   function isKeyWaypoint(point, index) {
     return index === 0 || index === points.length - 1 || point.type === 'Turnaround' || point.type === 'SurveyEntry';
@@ -475,7 +518,6 @@
     mapSummaryText.textContent = ui.t('waypoints.summary', { count: points.length, distance });
     mapSummary.hidden = false;
     waypointPanel.hidden = false;
-    ui.message(mapHint, 'map.routeReady');
     selectWaypoint(0);
   });
   document.addEventListener('survey:calculating', () => setAreaCornersLocked(true));
