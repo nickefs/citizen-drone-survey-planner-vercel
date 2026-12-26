@@ -17,13 +17,6 @@ using nqt::distance;
 
 namespace {
 constexpr double kDefaultAltitude_m = 10.0;
-constexpr double kDefaultFrontOverlapPct = 25.0;
-constexpr double kDefaultSideOverlapPct = 25.0;
-constexpr double kDefaultSensorWidth_mm = 3.68;
-constexpr double kDefaultSensorHeight_mm = 2.76;
-constexpr double kDefaultFocalLength_mm = 3.04;
-constexpr int kDefaultImageWidth_px = 3280;
-constexpr int kDefaultImageHeight_px = 2474;
 constexpr double kDefaultTurnaround_m = 3.0;
 
 bool readDoubleArg(int argc, char* argv[], int& i, double& out) {
@@ -59,13 +52,6 @@ int main(int argc, char* argv[]) {
     const double altitudeAGL_m = (altFromArg > 0.0) ? altFromArg : kDefaultAltitude_m;
 
     CameraSpec cam{};
-    cam.frontOverlapPct = kDefaultFrontOverlapPct;
-    cam.sideOverlapPct  = kDefaultSideOverlapPct;
-    cam.sensorWidth_mm  = kDefaultSensorWidth_mm;
-    cam.sensorHeight_mm = kDefaultSensorHeight_mm;
-    cam.focalLength_mm  = kDefaultFocalLength_mm;
-    cam.imageWidth_px   = kDefaultImageWidth_px;
-    cam.imageHeight_px  = kDefaultImageHeight_px;
 
     double turnaround_m = kDefaultTurnaround_m;
     bool hasHome = false;
@@ -106,13 +92,13 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    if (cam.sensorWidth_mm <= 0) cam.sensorWidth_mm = kDefaultSensorWidth_mm;
-    if (cam.sensorHeight_mm <= 0) cam.sensorHeight_mm = kDefaultSensorHeight_mm;
-    if (cam.focalLength_mm <= 0) cam.focalLength_mm = kDefaultFocalLength_mm;
-    if (cam.imageWidth_px <= 0) cam.imageWidth_px = kDefaultImageWidth_px;
-    if (cam.imageHeight_px <= 0) cam.imageHeight_px = kDefaultImageHeight_px;
-    if (cam.frontOverlapPct < 0 || cam.frontOverlapPct > 95) cam.frontOverlapPct = kDefaultFrontOverlapPct;
-    if (cam.sideOverlapPct < 0 || cam.sideOverlapPct > 95) cam.sideOverlapPct = kDefaultSideOverlapPct;
+    // The camera always comes from the caller (public/camera.js); there are no defaults here.
+    if (cam.sensorWidth_mm <= 0 || cam.sensorHeight_mm <= 0 || cam.focalLength_mm <= 0 ||
+        cam.imageWidth_px <= 0 || cam.imageHeight_px <= 0 ||
+        cam.frontOverlapPct < 0 || cam.frontOverlapPct > 95 || cam.sideOverlapPct < 0 || cam.sideOverlapPct > 95) {
+        std::cerr << "Missing or invalid camera values\n";
+        return 2;
+    }
     if (turnaround_m < 0) turnaround_m = kDefaultTurnaround_m;
 
     // 1) ΔΙΑΒΑΣΜΑ ΠΟΛΥΓΩΝΟΥ ΑΠΟ stdin

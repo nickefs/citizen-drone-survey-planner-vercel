@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { runSurvey } = require("../lib/run-survey");
+const { CAMERA, OVERLAP } = require("../public/camera");
 
 const polygon = [
   { lat: 39.1010, lon: 26.4395 },
@@ -35,6 +36,14 @@ test("returns the photo spacing for the chosen camera and overlap", async () => 
   assert.ok(Math.abs(await spacing({}) - 6.8092) < 0.001);
   assert.ok(Math.abs(await spacing({ front_overlap_pct: 75 }) - 2.2697) < 0.001);
   assert.ok(Math.abs(await spacing({ focal_length_mm: 6 }) - 3.45) < 0.001);
+});
+
+test("returns the camera used for the route, with camera.js as the default", async () => {
+  const home = { lat: 39.1012, lon: 26.4398 };
+  const used = async camera => (await runSurvey({ polygon, altitude_m: 10, home, camera })).camera;
+  assert.deepEqual(await used(undefined), { ...CAMERA, ...OVERLAP });
+  assert.equal((await used({ focal_length_mm: 6 })).focal_length_mm, 6);
+  assert.equal((await used({ focal_length_mm: 0.01 })).focal_length_mm, CAMERA.focal_length_mm, "out of range falls back");
 });
 
 test("rejects malformed polygon coordinates", () => {

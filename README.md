@@ -90,7 +90,7 @@ The frontend sends the polygon to `POST /api/survey`. The Node.js server launche
 
 ## Current Survey Configuration
 
-The current C++ CLI uses the following camera configuration:
+The default camera is set in one place, `public/camera.js`. The page and the server read it from there:
 
 | Parameter | Value |
 | --- | ---: |
@@ -100,7 +100,7 @@ The current C++ CLI uses the following camera configuration:
 | Sensor height | 2.76 mm |
 | Focal length | 3.04 mm |
 | Image width | 3280 px |
-| Image height | 2474 px |
+| Image height | 2464 px |
 | Turnaround distance | 3 m |
 
 Grid spacing and trigger distance are calculated automatically from the camera model, altitude and overlap.
@@ -207,7 +207,7 @@ Example request body:
 }
 ```
 
-Home is required. The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. The CSV export repeats that spacing on every line in the `trigger_m` column, so the companion computer triggers photos at the planned overlap.
+Home is required. The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. It also contains `camera`, the values used for the route. The CSV export repeats the spacing (`trigger_m`) and the camera (`sensor_w_mm`, `sensor_h_mm`, `focal_mm`, `image_w_px`, `image_h_px`) on every line, so the companion computer needs no camera settings of its own.
 
 ## Deployment
 
