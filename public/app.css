@@ -51,8 +51,11 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
 .gsdValue { white-space: nowrap; }
 .settingsHint { margin-top: 10px !important; font-size: 11px !important; }
 .action-section { padding-bottom: 0; }
-#floatingSurveyBtn { position: static; display: flex; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 48px; margin: 14px 0 0; padding: 12px 15px; border: 0; border-radius: 8px; background: #111113; color: #fff; box-shadow: none; font-size: 14px; font-weight: 750; }
-#floatingSurveyBtn:hover:not(:disabled) { background: #2b2b2f; }
+#floatingSurveyBtn { position: static; display: flex; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 48px; margin: 14px 0 0; padding: 12px 15px; border: 1px solid #c3c3ca; border-radius: 8px; background: #fff; color: #111113; box-shadow: none; font-size: 14px; font-weight: 750; }
+#floatingSurveyBtn:hover:not(:disabled) { background: #f0f0f2; }
+/* The next step stands out: black on the light theme, white on the dark one. */
+#setHomeBtn.is-next, #floatingSurveyBtn.is-next, #exportCsvBtn.is-next { background: #111113; border-color: #111113; color: #fff; }
+#setHomeBtn.is-next:hover:not(:disabled), #floatingSurveyBtn.is-next:hover:not(:disabled), #exportCsvBtn.is-next:hover:not(:disabled) { background: #2b2b2f; }
 #floatingSurveyBtn span { font-size: 22px; line-height: 1; }
 .route-status { min-height: 22px; margin: 10px 0 12px !important; font-size: 12px !important; }
 .route-status.error { color: #c62828 !important; }
@@ -69,7 +72,7 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
 .leaflet-bar a { width: 34px !important; height: 34px !important; line-height: 34px !important; }
 @media (max-width: 760px) {
   .workspace { display: flex; flex-direction: column; height: auto; min-height: 100dvh; }
-  .map-pane { order: 1; height: 56dvh; min-height: 360px; flex: none; }
+  .map-pane { order: 1; height: 70dvh; min-height: 360px; flex: none; }
   .sidebar { order: 2; overflow: visible; padding: 22px 20px 34px; box-shadow: none; }
   .sidebar-heading { margin: 20px 0 22px; }
   .leaflet-top.leaflet-left { margin: 76px 0 0 12px; }
@@ -93,12 +96,14 @@ input { font-size: 16px !important; }
 .leaflet-draw-actions a { border-radius: 0 !important; background: #111113 !important; color: #fff !important; font: 600 12px Inter, system-ui, sans-serif !important; text-transform: uppercase; }
 .leaflet-draw-actions a:hover { background: #2b2b2f !important; }
 
-.map-top { position: absolute; z-index: 600; top: 18px; right: 18px; display: flex; align-items: flex-start; gap: 10px; max-width: calc(100% - 96px); }
+.map-top { position: absolute; z-index: 600; top: 18px; right: 18px; display: flex; align-items: flex-start; gap: 10px; max-width: calc(100% - 226px); }
 .map-hint { margin: 0; padding: 11px 13px; background: rgba(255,255,255,.96); box-shadow: 0 4px 16px rgba(0,0,0,.12); color: #111113; font-size: 12px; line-height: 1.45; }
 .map-button, .waypoint-pages button { min-height: 42px; padding: 8px 12px; border: 1px solid #c3c3ca; background: #fff; color: #111113; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .map-button:hover, .waypoint-pages button:hover:not(:disabled) { background: #f4f4f5; }
 .map-primary { background: #111113; border-color: #111113; color: #fff; }
 .map-primary:hover { background: #2b2b2f; color: #fff; }
+.map-danger { background: #c62828; border-color: #c62828; color: #fff; }
+.map-danger:hover { background: #a81f1f; color: #fff; }
 .locate-button { display: grid; place-items: center; width: 42px; padding: 0; }
 .locate-button svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
 .locate-button.active { color: #1a73e8; border-color: #1a73e8; }
@@ -132,9 +137,9 @@ body.map-expanded { overflow: hidden; }
 .map-flight-head strong { font-size: 11px; white-space: nowrap; }
 .map-flight-meter .flight-meter-bar { height: 6px; margin-top: 5px; }
 .map-route-summary { padding: 6px 9px; background: #fff; box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 11px; font-weight: 700; line-height: 1.3; white-space: nowrap; pointer-events: none; }
-.map-gsd { position: absolute; z-index: 600; left: 18px; top: 18px; display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; background: rgba(255,255,255,.96); box-shadow: 0 4px 16px rgba(0,0,0,.18); color: #111113; pointer-events: none; white-space: nowrap; }
-.map-gsd > span { font-size: 9px; font-weight: 800; letter-spacing: .08em; }
-.map-gsd strong { font-size: 12px; }
+.map-gsd { position: absolute; z-index: 600; left: 18px; top: 18px; display: flex; align-items: baseline; gap: 7px; padding: 8px 11px; background: rgba(255,255,255,.96); box-shadow: 0 4px 16px rgba(0,0,0,.18); color: #111113; pointer-events: none; white-space: nowrap; }
+.map-gsd > span { font-size: 11px; font-weight: 800; letter-spacing: .08em; }
+.map-gsd strong { font-size: 17px; }
 .map-gsd small { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 .map-route-summary[hidden], #cornerControls[hidden] { display: none !important; }
 
@@ -158,7 +163,7 @@ body.map-expanded { overflow: hidden; }
 .waypoint-pages { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 10px; color: #585860; font-size: 11px; }
 .waypoint-pages button { min-height: 35px; padding: 6px 9px; font-size: 11px; }
 
-.area-draw-controls { position: absolute; z-index: 700; left: 18px; bottom: 20px; }
+.area-draw-controls { position: absolute; z-index: 700; left: 18px; bottom: 20px; display: flex; gap: 6px; }
 .area-draw-controls .map-button { min-height: 44px; }
 #cornerControls { display: flex; flex-wrap: wrap; gap: 6px; }
 #cornerControls .map-button { flex: 1 1 auto; }
@@ -180,10 +185,13 @@ body.map-expanded { overflow: hidden; }
   #expandMapBtn { grid-column: 2; grid-row: 1; padding: 8px 9px; font-size: 11px; }
   .map-bottom-right { right: 12px; bottom: 66px; max-width: calc(100% - 24px); }
   .map-route-summary { max-width: 100%; }
-  .map-gsd { left: 12px; top: 18px; }
+  #expandMapBtn #expandMapLabel { font-size: 11px; }
+  .map-gsd { left: 12px; top: 14px; }
   .area-draw-controls { left: 12px; right: 12px; bottom: 12px; }
 }
 @media (max-width: 360px) {
+  .map-gsd { gap: 5px; padding: 8px; }
+  .map-gsd strong { font-size: 14px; }
   .map-route-summary { padding: 5px 6px; font-size: 10px; }
 }
 
@@ -218,6 +226,7 @@ html[data-effective-theme="dark"] .settingsGrid input,
 html[data-effective-theme="dark"] .setting-row button,
 html[data-effective-theme="dark"] .settings-toggle,
 html[data-effective-theme="dark"] .export-action,
+html[data-effective-theme="dark"] #floatingSurveyBtn,
 html[data-effective-theme="dark"] #closeSettingsBtn,
 html[data-effective-theme="dark"] .gsdReadout,
 html[data-effective-theme="dark"] .preference-options button,
@@ -234,19 +243,26 @@ html[data-effective-theme="dark"] .leaflet-popup-tip { background: #1b1e22; bord
 html[data-effective-theme="dark"] .inline-state.ready,
 html[data-effective-theme="dark"] .route-status.success,
 html[data-effective-theme="dark"] .route-result strong { color: #f4f4f5 !important; }
-html[data-effective-theme="dark"] #floatingSurveyBtn,
+html[data-effective-theme="dark"] #setHomeBtn.is-next,
+html[data-effective-theme="dark"] #floatingSurveyBtn.is-next,
+html[data-effective-theme="dark"] #exportCsvBtn.is-next,
 html[data-effective-theme="dark"] .map-button.map-primary,
 html[data-effective-theme="dark"] .preference-options button[aria-pressed="true"] { background: #f4f4f5; border-color: #f4f4f5; color: #111113; }
-html[data-effective-theme="dark"] #floatingSurveyBtn:hover:not(:disabled),
+html[data-effective-theme="dark"] #setHomeBtn.is-next:hover:not(:disabled),
+html[data-effective-theme="dark"] #floatingSurveyBtn.is-next:hover:not(:disabled),
+html[data-effective-theme="dark"] #exportCsvBtn.is-next:hover:not(:disabled),
 html[data-effective-theme="dark"] .map-button.map-primary:hover { background: #d8dbe0; }
 html[data-effective-theme="dark"] .waypoint-list button:hover,
 html[data-effective-theme="dark"] .waypoint-list button[aria-current="true"],
 html[data-effective-theme="dark"] .setting-row button:hover:not(:disabled),
 html[data-effective-theme="dark"] .settings-toggle:hover,
 html[data-effective-theme="dark"] .export-action:hover:not(:disabled),
-html[data-effective-theme="dark"] .map-button:hover:not(.map-primary),
+html[data-effective-theme="dark"] #floatingSurveyBtn:hover:not(:disabled),
+html[data-effective-theme="dark"] .map-button:hover:not(.map-primary):not(.map-danger),
 html[data-effective-theme="dark"] .waypoint-pages button:hover:not(:disabled) { background: #30353c; }
 html[data-effective-theme="dark"] .waypoint-list button[aria-current="true"] { box-shadow: inset 3px 0 #f4f4f5; }
+html[data-effective-theme="dark"] .map-button.map-danger { background: #c62828; border-color: #c62828; color: #fff; }
+html[data-effective-theme="dark"] .map-button.map-danger:hover { background: #a81f1f; }
 html[data-effective-theme="dark"] .setting-row button.active { background: #30353c; }
 html[data-effective-theme="dark"] .leaflet-bar a,
 html[data-effective-theme="dark"] .leaflet-bar a:hover { background: #1b1e22 !important; color: #f4f4f5 !important; border-color: #545b67 !important; }
