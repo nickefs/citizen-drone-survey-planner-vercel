@@ -29,6 +29,14 @@ test("home selects a survey start near takeoff without exporting a home waypoint
   assert.ok(southeast.waypoints.every(point => point.type !== "Home"));
 });
 
+test("returns the photo spacing for the chosen camera and overlap", async () => {
+  const home = { lat: 39.1012, lon: 26.4398 };
+  const spacing = async camera => (await runSurvey({ polygon, altitude_m: 10, home, camera })).trigger_distance_m;
+  assert.ok(Math.abs(await spacing({}) - 6.8092) < 0.001);
+  assert.ok(Math.abs(await spacing({ front_overlap_pct: 75 }) - 2.2697) < 0.001);
+  assert.ok(Math.abs(await spacing({ focal_length_mm: 6 }) - 3.45) < 0.001);
+});
+
 test("rejects malformed polygon coordinates", () => {
   assert.throws(() => runSurvey({ polygon: [{ lat: 91, lon: 0 }, ...polygon] }), { status: 400 });
 });

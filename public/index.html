@@ -58,6 +58,7 @@
     };
     const DEFAULT_TURNAROUND = 3;
     let lastWaypoints = [];
+    let lastTriggerDistance = null;   // photo spacing (m) that belongs to lastWaypoints
     let homeLatLng = null;
     let homeMarker = null;
     let pickHomeMode = false;
@@ -344,14 +345,15 @@
         return;
       }
 
-      let rows = ['lat,lon,alt_m,type'];
+      // trigger_m = photo spacing. The drone's converter uses it instead of its own camera and overlap.
+      let rows = ['lat,lon,alt_m,type,trigger_m'];
 
       lastWaypoints.forEach((wp) => {
         const lat = Number(wp.lat);
         const lon = Number(wp.lon);
         const alt = (wp.alt_m != null) ? Number(wp.alt_m) : DEFAULT_ALT;
         const type = (wp.type != null) ? String(wp.type) : '';
-        rows.push(`${lat.toFixed(7)},${lon.toFixed(7)},${alt},${type}`);
+        rows.push(`${lat.toFixed(7)},${lon.toFixed(7)},${alt},${type},${lastTriggerDistance}`);
       });
 
       download('survey_waypoints.csv', rows.join('\n'));
@@ -421,6 +423,7 @@
         }
         if (!Array.isArray(data.waypoints) || !data.waypoints.length) throw new Error('route.empty');
         lastWaypoints = data.waypoints;
+        lastTriggerDistance = Number(data.trigger_distance_m);
         surveyLayer.clearLayers();
         document.dispatchEvent(new CustomEvent('survey:route', { detail: { waypoints: data.waypoints } }));
         map.fitBounds(routeViewBounds(data.waypoints), { padding: [28, 28] });

@@ -140,9 +140,10 @@ int main(int argc, char* argv[]) {
     SurveyParams params{};
     params.altitudeAGL_m      = altitudeAGL_m;
     params.gridAngle_deg      = 90.0; // will be auto-updated from polygon below
-    params.gridSpacing_m      = -1.0;    // auto από camera/overlap
-    params.triggerDist_m      = -1.0;    // auto από camera/overlap
     params.turnaround_m       = turnaround_m;
+    // Computed once here so the exported photo spacing is exactly the one used for the route.
+    computeSpacingAndTriggerFromCamera(cam, altitudeAGL_m, cam.sideOverlapPct, cam.frontOverlapPct,
+                                       params.gridSpacing_m, params.triggerDist_m);
     params.alternateTransects = false;
     params.refly90            = false;
     params.entryCorner        = EntryCorner::TopLeft;
@@ -200,7 +201,7 @@ int main(int argc, char* argv[]) {
 
     // 5) ΤΥΠΩΣΕ JSON ΣΤΟ stdout
     std::cout << std::fixed << std::setprecision(8);
-    std::cout << "{ \"waypoints\": [";
+    std::cout << "{ \"trigger_distance_m\": " << params.triggerDist_m << ", \"waypoints\": [";
 
     for (size_t i = 0; i < wps.size(); ++i) {
         const auto& w = wps[i];
