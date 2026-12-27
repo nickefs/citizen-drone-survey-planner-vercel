@@ -60,7 +60,8 @@
       [input.min, input.max] = droneCamera.LIMITS[key];
       input.setAttribute('aria-describedby', 'cameraError');
     }
-    const DEFAULT_TURNAROUND = 3;
+    document.getElementById('turnaroundInput').value = droneCamera.TURNAROUND.value;
+    document.getElementById('turnaroundInput').setAttribute('aria-describedby', 'cameraError');
     let lastWaypoints = [];
     let lastTriggerDistance = null;   // photo spacing (m) that belongs to lastWaypoints
     let lastCamera = null;            // camera values that belong to lastWaypoints
@@ -85,6 +86,9 @@
       return Number.isFinite(v) && v >= min && v <= max ? v : fallback;
     }
 
+    // The turnaround distance typed by the user, or null while it is wrong.
+    const readTurnaround = () => droneCamera.parseNumber(document.getElementById('turnaroundInput').value, droneCamera.TURNAROUND.limits);
+
     // The camera values typed by the user, or null while any of them is wrong.
     function readCameraSettings() {
       const camera = {};
@@ -100,7 +104,7 @@
       imageWidthInput: 'settings.imageWidth', imageHeightInput: 'settings.imageHeight',
       frontOverlapInput: 'settings.frontOverlap', sideOverlapInput: 'settings.sideOverlap'
     };
-    // Mark wrong camera values in red and say what is accepted.
+    // Mark wrong settings in red and say what is accepted.
     function updateCameraErrors() {
       const errors = [];
       for (const [id, key] of Object.entries(CAMERA_INPUTS)) {
@@ -109,6 +113,12 @@
         input.setAttribute('aria-invalid', String(wrong));
         const [min, max] = droneCamera.LIMITS[key];
         if (wrong) errors.push(ui.t('camera.range', { field: ui.t(CAMERA_FIELD_NAMES[id]), min, max }));
+      }
+      const turnaroundWrong = readTurnaround() === null;
+      document.getElementById('turnaroundInput').setAttribute('aria-invalid', String(turnaroundWrong));
+      if (turnaroundWrong) {
+        const [min, max] = droneCamera.TURNAROUND.limits;
+        errors.push(ui.t('camera.range', { field: ui.t('settings.turnaround'), min, max }));
       }
       const box = document.getElementById('cameraError');
       box.hidden = errors.length === 0;
@@ -160,7 +170,8 @@
       'imageWidthInput',
       'imageHeightInput',
       'frontOverlapInput',
-      'sideOverlapInput'
+      'sideOverlapInput',
+      'turnaroundInput'
     ].forEach(bindGsdUpdates);
     updateGsdReadout();
 
@@ -421,7 +432,8 @@
         return;
       }
       const camera = readCameraSettings();
-      if (!camera) {
+      const turnaround = readTurnaround();
+      if (!camera || turnaround === null) {
         showStatus('camera.fix', 'error');
         // After this click has finished, because a click outside the panel closes it.
         setTimeout(() => {
@@ -434,7 +446,7 @@
         polygon,
         altitude_m: altitude,
         camera,
-        turnaround_m: readRangeNumber('turnaroundInput', DEFAULT_TURNAROUND, 0, 100)
+        turnaround_m: turnaround
       };
 
       payload.home = { lat: homeLatLng.lat, lon: homeLatLng.lng };
@@ -454,7 +466,7 @@
         if (requestSerial !== routeRequestSerial) return;
         if (!res.ok) {
           const knownErrors = { 'Invalid request': 'error.invalidRequest', 'Polygon must have 3 to 200 vertices': 'error.polygonCount', 'Invalid polygon coordinates': 'error.polygonCoordinates', 'Home point is required': 'route.noHome', 'Invalid home coordinates': 'error.homeCoordinates' };
-          if (String(data.error).startsWith('Invalid camera value')) throw new Error('camera.fix');
+          if (/^Invalid (camera|turnaround) value/.test(data.error)) throw new Error('camera.fix');
           throw new Error(knownErrors[data.error] || 'route.failed');
         }
         if (!Array.isArray(data.waypoints) || !data.waypoints.length) throw new Error('route.empty');

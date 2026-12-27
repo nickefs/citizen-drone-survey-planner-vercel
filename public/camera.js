@@ -21,12 +21,18 @@
     front_overlap_pct: [0, 95],
     side_overlap_pct: [0, 95]
   };
+  // Extra distance flown past the area before turning, in metres.
+  const TURNAROUND = { value: 3, limits: [0, 100] };
+
   // The value as a number, or null if it is empty, not a number or out of range.
-  function parseValue(name, value) {
+  function parseNumber(value, [min, max]) {
     if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return null;
-    const n = name.endsWith('_px') ? Math.round(Number(value)) : Number(value);
-    const [min, max] = LIMITS[name];
+    const n = Number(value);
     return n >= min && n <= max ? n : null;
+  }
+  function parseValue(name, value) {
+    const n = parseNumber(value, LIMITS[name]);
+    return n !== null && name.endsWith('_px') ? Math.round(n) : n;
   }
 
   // CSV column -> camera value. The Pi reads the same names in camera_info.py.
@@ -38,7 +44,7 @@
     image_h_px: 'image_height_px'
   };
 
-  const api = { CAMERA, OVERLAP, LIMITS, CSV_COLUMNS, parseValue };
+  const api = { CAMERA, OVERLAP, LIMITS, TURNAROUND, CSV_COLUMNS, parseNumber, parseValue };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') root.droneCamera = api;
 })(typeof window !== 'undefined' ? window : globalThis);
