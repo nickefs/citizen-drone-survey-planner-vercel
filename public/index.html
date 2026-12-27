@@ -20,8 +20,8 @@
 
   <main class="workspace">
     <aside class="sidebar" aria-label="Survey controls">
-      <div class="brand"><span class="brand-mark" aria-hidden="true"><img src="/icons/drone-mark.svg" alt="" /></span><span>SURVEY <strong>PLANNER</strong></span></div>
-      <div class="preferences" aria-label="Display preferences">
+      <div class="brand"><span class="brand-mark" aria-hidden="true"><img src="/icons/drone-mark.svg" alt="" /></span><span>SURVEY <strong>PLANNER</strong></span><button id="preferencesBtn" class="preferences-toggle" type="button" aria-expanded="false" aria-controls="preferences">Language and theme</button></div>
+      <div id="preferences" class="preferences" aria-label="Display preferences">
         <div class="preference-row"><span class="preference-label language">Language</span><div class="preference-options" role="group" aria-label="Language"><button type="button" data-language-choice="en" aria-pressed="true">EN</button><button type="button" data-language-choice="el" aria-pressed="false">ΕΛ</button></div></div>
         <div class="preference-row"><span class="preference-label appearance">Appearance</span><div class="preference-options" role="group" aria-label="Appearance"><button type="button" data-theme-choice="system" aria-pressed="true">Auto</button><button type="button" data-theme-choice="light" aria-pressed="false">Light</button><button type="button" data-theme-choice="dark" aria-pressed="false">Dark</button></div></div>
       </div>
@@ -35,10 +35,11 @@
       </section>
 
       <section class="control-section action-section" aria-labelledby="route-title"><div class="section-heading"><span class="step-number">03</span><h2 id="route-title">Generate route</h2></div><button id="floatingSurveyBtn" class="primary-action" type="button" onclick="sendPolygonToServer()">Generate survey route <span aria-hidden="true">→</span></button><p id="routeStatus" class="route-status" role="status" aria-live="polite">Draw an area and set Home to get started.</p><div id="routeResult" class="route-result" hidden><div><span>Waypoints</span><strong id="waypointCount">0</strong></div><div><span>Route length</span><strong id="routeDistance">0 m</strong></div></div><button id="exportCsvBtn" class="export-action" type="button" disabled>Download waypoint CSV <span aria-hidden="true">↓</span></button><p class="safety-note">Review the route against terrain, airspace, and aircraft limits before flying.</p></section>
-      <section id="waypointPanel" class="control-section waypoint-panel" aria-labelledby="waypoints-title" hidden><div class="section-heading"><span class="step-number">04</span><h2 id="waypoints-title">Waypoints</h2></div><p>Select a waypoint to locate it on the map. The CSV contains the full route.</p><div id="selectedWaypoint" class="selected-waypoint" role="status" aria-live="polite"></div><ol id="waypointList" class="waypoint-list"></ol><div class="waypoint-pages"><button id="waypointPrev" type="button" aria-label="Previous waypoints">Previous</button><span id="waypointRange"></span><button id="waypointNext" type="button" aria-label="Next waypoints">Next</button></div></section>
+      <section id="waypointPanel" class="control-section waypoint-panel" aria-labelledby="waypoints-title" hidden><details id="waypointDetails"><summary class="section-heading"><span class="step-number">04</span><h2 id="waypoints-title">Waypoints</h2></summary><p>Select a waypoint to locate it on the map. The CSV contains the full route.</p><div id="selectedWaypoint" class="selected-waypoint" role="status" aria-live="polite"></div><ol id="waypointList" class="waypoint-list"></ol><div class="waypoint-pages"><button id="waypointPrev" type="button" aria-label="Previous waypoints">Previous</button><span id="waypointRange"></span><button id="waypointNext" type="button" aria-label="Next waypoints">Next</button></div></details></section>
     </aside>
-    <section class="map-pane" aria-label="Interactive survey map"><div id="map"></div><div class="map-top"><p id="mapHint" class="map-hint">Choose Draw area to outline a survey area.</p><button id="locateBtn" class="map-button locate-button" type="button" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button id="expandMapBtn" class="map-button" type="button" aria-pressed="false"><span id="expandMapLabel">Full map</span> <span id="expandMapIcon" aria-hidden="true">⤢</span></button></div><div id="areaDrawControls" class="area-draw-controls"><button id="startAreaBtn" class="map-button map-primary" type="button">Draw area</button><button id="resetPlanBtn" class="map-button map-danger" type="button" title="Clear the area, home point and route" hidden>Reset</button><div id="cornerControls" hidden><button id="undoCornerBtn" class="map-button" type="button">Undo</button><button id="finishAreaBtn" class="map-button map-primary" type="button">Finish area</button><button id="cancelAreaBtn" class="map-button" type="button">Cancel</button></div></div><div id="mapGsd" class="map-gsd" aria-live="polite"><span>GSD</span><strong id="mapGsdValue">-- cm/px</strong><small id="mapGsdAltitude">at 10 m altitude</small></div><div class="map-bottom-right"><div id="mapFlightMeter" class="map-flight-meter tone-idle" hidden><div class="map-flight-head"><span id="mapFlightLabel">FLIGHT</span><strong id="mapFlightValue">0:00</strong></div><div class="flight-meter-bar" aria-hidden="true"><i id="mapFlightFill"></i><b class="flight-meter-limit"></b></div></div><div id="mapRouteSummary" class="map-route-summary" role="status" aria-live="polite" hidden><span id="mapRouteSummaryText"></span></div></div></section>
+    <section class="map-pane" aria-label="Interactive survey map"><div id="map"></div><div class="map-top"><p id="mapHint" class="map-hint">Choose Draw area to outline a survey area.</p><button id="locateBtn" class="map-button locate-button" type="button" aria-label="Show my location" title="Show my location"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8"/></svg></button><button id="expandMapBtn" class="map-button" type="button" aria-pressed="false"><span id="expandMapLabel">Full map</span> <span id="expandMapIcon" aria-hidden="true">⤢</span></button></div><div id="areaDrawControls" class="area-draw-controls"><button id="startAreaBtn" class="map-button map-primary" type="button">Draw area</button><button id="toSettingsBtn" class="map-button" type="button" hidden>Flight settings ↓</button><button id="resetPlanBtn" class="map-button map-danger" type="button" title="Clear the area, home point and route" hidden>Reset</button><div id="cornerControls" hidden><button id="undoCornerBtn" class="map-button" type="button">Undo</button><button id="finishAreaBtn" class="map-button map-primary" type="button">Finish area</button><button id="cancelAreaBtn" class="map-button" type="button">Cancel</button></div></div><div id="mapGsd" class="map-gsd" aria-live="polite"><span>GSD</span><strong id="mapGsdValue">-- cm/px</strong><small id="mapGsdAltitude">at 10 m altitude</small></div><div class="map-bottom-right"><div id="mapFlightMeter" class="map-flight-meter tone-idle" hidden><div class="map-flight-head"><span id="mapFlightLabel">FLIGHT</span><strong id="mapFlightValue">0:00</strong></div><div class="flight-meter-bar" aria-hidden="true"><i id="mapFlightFill"></i><b class="flight-meter-limit"></b></div></div><div id="mapRouteSummary" class="map-route-summary" role="status" aria-live="polite" hidden><span id="mapRouteSummaryText"></span></div></div></section>
   </main>
+  <dialog id="planDialog" class="plan-dialog" aria-labelledby="planDialogTitle" aria-describedby="planDialogText"><h2 id="planDialogTitle"></h2><p id="planDialogText"></p><div class="plan-dialog-actions"><button id="planDialogCancel" class="map-button" type="button"></button><button id="planDialogOk" class="map-button" type="button"></button></div></dialog>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://unpkg.com/leaflet-draw@1.0.4/dist/leaflet.draw.js"></script>
@@ -125,7 +126,7 @@
       box.textContent = errors.join('\n');
       document.getElementById('settingsBtn').classList.toggle('has-error', errors.length > 0);
       const fixShown = document.getElementById('routeStatus').dataset.messageKey === 'camera.fix';
-      if (!errors.length && fixShown) showStatus('route.changed');
+      if (!errors.length && fixShown) showNextStatus();
     }
 
     function computeGsdCmPerPixel() {
@@ -259,6 +260,19 @@
     function showStatus(key, kind = '') {
       ui.message(routeStatus, key);
       routeStatus.className = `route-status ${kind}`;
+      document.dispatchEvent(new Event('survey:status'));
+    }
+    // What to do next, while there is no route.
+    function showNextStatus(changed = false) {
+      const hasArea = drawnItems.getLayers().length > 0;
+      showStatus(!hasArea ? 'route.start' : changed ? 'route.changed' : homeLatLng ? 'route.canGenerate' : 'route.noHome');
+    }
+    // Keep the area and route clear of the buttons and texts on top of a phone's map.
+    function mapPadding() {
+      const size = map.getSize();
+      return size.x <= 760 && size.y >= 450
+        ? { paddingTopLeft: [28, 125], paddingBottomRight: [28, 200] }
+        : { padding: [28, 28] };
     }
     ui.message(routeStatus, 'route.start');
     ui.message(areaStatus, 'area.none');
@@ -266,6 +280,7 @@
     ui.message(setHomeBtn, 'home.set');
 
     function clearRoute() {
+      const changed = lastWaypoints.length > 0 || generateBtn.disabled;
       routeRequestSerial++;
       surveyLayer.clearLayers();
       lastWaypoints = [];
@@ -275,13 +290,15 @@
       routeResult.hidden = true;
       waypointCount.textContent = '0';
       document.dispatchEvent(new Event('survey:clear'));
-      showStatus('route.changed');
+      showNextStatus(changed);
     }
     for (const id of ['altInput', 'sensorWidthInput', 'sensorHeightInput', 'focalLengthInput', 'imageWidthInput', 'imageHeightInput', 'frontOverlapInput', 'sideOverlapInput', 'turnaroundInput']) {
       document.getElementById(id).addEventListener('input', () => {
         if (lastWaypoints.length || generateBtn.disabled) clearRoute();
+        else if (routeStatus.classList.contains('error') && routeStatus.dataset.messageKey !== 'camera.fix') showNextStatus();
       });
     }
+    document.addEventListener('survey:home', () => showNextStatus());
 
     setHomeBtn.addEventListener("click", () => {
       pickHomeMode = !pickHomeMode;
@@ -395,7 +412,6 @@
       download('survey_waypoints.csv', rows.join('\n'));
     }
 
-    exportBtn.addEventListener('click', exportCSV);
 
     function getMainPolygonLatLngs() {
       let polygonLayer = null;
@@ -428,6 +444,7 @@
       const altitude = Number(document.getElementById('altInput').value);
       if (!Number.isFinite(altitude) || altitude < 1 || altitude > 500) {
         showStatus('route.altitude', 'error');
+        document.dispatchEvent(new Event('survey:settings-error'));
         document.getElementById('altInput').focus();
         return;
       }
@@ -435,6 +452,7 @@
       const turnaround = readTurnaround();
       if (!camera || turnaround === null) {
         showStatus('camera.fix', 'error');
+        document.dispatchEvent(new Event('survey:settings-error'));
         // After this click has finished, because a click outside the panel closes it.
         setTimeout(() => {
           setSettingsOpen(true);
@@ -475,7 +493,7 @@
         lastCamera = data.camera;
         surveyLayer.clearLayers();
         document.dispatchEvent(new CustomEvent('survey:route', { detail: { waypoints: data.waypoints } }));
-        map.fitBounds(routeViewBounds(data.waypoints), { padding: [28, 28] });
+        map.fitBounds(routeViewBounds(data.waypoints), mapPadding());
         waypointCount.textContent = String(lastWaypoints.length);
         routeResult.hidden = false;
         exportBtn.disabled = false;
@@ -492,6 +510,7 @@
         if (requestSerial === routeRequestSerial) {
           generateBtn.disabled = false;
           generateBtn.querySelector('span').textContent = '→';
+          document.dispatchEvent(new Event('survey:status'));
         }
       }
     }

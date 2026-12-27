@@ -279,3 +279,34 @@ html .settingsGrid input[aria-invalid="true"], html .settings-toggle.has-error {
 .camera-error { margin-top: 10px; color: #c62828 !important; font-size: 12px; font-weight: 600; white-space: pre-line; }
 html[data-effective-theme="dark"] .settingsGrid input[aria-invalid="true"], html[data-effective-theme="dark"] .settings-toggle.has-error { border-color: #ff9a9a; box-shadow: 0 0 0 1px #ff9a9a; }
 html[data-effective-theme="dark"] .camera-error { color: #ff9a9a !important; }
+
+/* Closed waypoint list */
+#waypointDetails > summary { margin: 0; cursor: pointer; list-style: none; }
+#waypointDetails > summary::-webkit-details-marker { display: none; }
+#waypointDetails > summary::after { content: '⌄'; margin-left: auto; font-weight: 700; }
+#waypointDetails[open] > summary { margin-bottom: 10px; }
+#waypointDetails[open] > summary::after { content: '⌃'; }
+#waypointDetails > summary:focus-visible { outline: 3px solid currentColor; outline-offset: 4px; }
+
+/* Language and theme: always open on wide screens, behind a button on phones */
+.preferences-toggle { display: none; margin-left: auto; min-height: 36px; padding: 6px 10px; border: 1px solid #c3c3ca; background: #fff; color: #111113; font-size: 10px; font-weight: 700; }
+html[data-effective-theme="dark"] .preferences-toggle { background: #1b1e22; border-color: #545b67; color: #f4f4f5; }
+
+.plan-dialog { width: min(420px, calc(100vw - 32px)); padding: 22px; border: 1px solid #c3c3ca; background: #fff; color: #111113; box-shadow: 0 12px 48px rgba(0,0,0,.35); }
+.plan-dialog::backdrop { background: rgba(0,0,0,.55); }
+.plan-dialog h2 { font-size: 19px; line-height: 1.25; }
+.plan-dialog p { margin: 12px 0 20px; font-size: 14px; line-height: 1.6; white-space: pre-line; }
+.plan-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
+.plan-dialog-actions .map-button { min-height: 44px; }
+html[data-effective-theme="dark"] .plan-dialog { background: #1b1e22; border-color: #545b67; color: #f4f4f5; }
+
+.area-draw-controls [hidden] { display: none; }
+@media (max-width: 1100px) { .has-area .map-bottom-right { bottom: 76px; } }
+@media (max-width: 760px) {
+  .preferences-toggle { display: block; }
+  .preferences:not(.open) { display: none; }
+  /* The main button fills the bottom of the map, with the other two above it. */
+  .area-draw-controls { flex-wrap: wrap; }
+  #startAreaBtn { order: 1; flex: 1 1 100%; min-height: 48px; font-size: 14px; }
+  .has-area .map-bottom-right { bottom: 122px; }
+}

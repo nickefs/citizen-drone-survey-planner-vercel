@@ -18,6 +18,8 @@
   const nextButton = document.getElementById('waypointNext');
   const waypointRange = document.getElementById('waypointRange');
   const resetButton = document.getElementById('resetPlanBtn');
+  const toSettingsButton = document.getElementById('toSettingsBtn');
+  const planDialog = document.getElementById('planDialog');
   const mobile = window.matchMedia('(pointer: coarse)').matches;
   const embedded = window.self !== window.top;
   const settingIds = ['altInput', 'sensorWidthInput', 'sensorHeightInput', 'focalLengthInput', 'imageWidthInput', 'imageHeightInput', 'frontOverlapInput', 'sideOverlapInput', 'turnaroundInput', 'flightTimeInput'];
@@ -69,8 +71,8 @@
     requestAnimationFrame(() => map.invalidateSize());
     setTimeout(() => {
       map.invalidateSize();
-      if (expanded && lastWaypoints.length) map.fitBounds(routeViewBounds(lastWaypoints), { padding: [32, 32] });
-      else if (expanded && drawnItems.getLayers().length) map.fitBounds(drawnItems.getBounds(), { padding: [32, 32] });
+      if (expanded && lastWaypoints.length) map.fitBounds(routeViewBounds(lastWaypoints), mapPadding());
+      else if (expanded && drawnItems.getLayers().length) map.fitBounds(drawnItems.getBounds(), mapPadding());
     }, 150);
   }
   ui.message(expandLabel, embedded ? 'map.open' : 'map.full');
@@ -86,11 +88,37 @@
   const params = new URLSearchParams(location.search);
   if (params.get('map') === 'full' && !embedded) setFullMap(true);
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && workspace.classList.contains('map-expanded')) setFullMap(false);
+    if (event.key === 'Escape' && !planDialog.open && workspace.classList.contains('map-expanded')) setFullMap(false);
   });
 
-  // Guided steps: draw area -> set home -> generate -> download. Only the button
-  // for the next step is highlighted. This is display only; it never blocks a button.
+  const preferencesButton = document.getElementById('preferencesBtn');
+  preferencesButton.addEventListener('click', () => {
+    const open = document.getElementById('preferences').classList.toggle('open');
+    preferencesButton.setAttribute('aria-expanded', String(open));
+  });
+
+  // Ask in the page's own dialog. Resolves to true only for the OK button.
+  function ask({ title, text, ok, cancel, danger = false }) {
+    const okButton = document.getElementById('planDialogOk');
+    const cancelButton = document.getElementById('planDialogCancel');
+    document.getElementById('planDialogTitle').textContent = title;
+    document.getElementById('planDialogText').textContent = text;
+    okButton.textContent = ok;
+    okButton.className = `map-button ${danger ? 'map-danger' : 'map-primary'}`;
+    cancelButton.textContent = cancel || '';
+    cancelButton.hidden = !cancel;
+    return new Promise(resolve => {
+      planDialog.returnValue = '';
+      okButton.onclick = () => planDialog.close('ok');
+      cancelButton.onclick = () => planDialog.close('');
+      planDialog.onclose = () => resolve(planDialog.returnValue === 'ok');
+      planDialog.showModal();
+      (cancel ? cancelButton : okButton).focus();
+    });
+  }
+
+  // Guided steps: draw area -> set home -> generate -> download. The main map button
+  // always does the next step, and the same step is highlighted in the sidebar.
   function scrollToElement(element) {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     element.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
@@ -107,11 +135,16 @@
     setHomeBtn.classList.toggle('is-next', !hasHome);
     generateBtn.classList.toggle('is-next', hasArea && hasHome && !hasRoute);
     exportBtn.classList.toggle('is-next', hasRoute);
-    ui.message(startAreaButton, hasArea ? 'map.toSettings' : 'map.draw');
-    resetButton.hidden = !hasArea;
+    const calculating = generateBtn.disabled && !hasRoute;
+    ui.message(startAreaButton, !hasArea ? 'map.draw' : pickHomeMode ? 'map.cancel' : !hasHome ? 'step.home' : !hasRoute ? 'step.generate' : 'step.download');
+    startAreaButton.disabled = calculating;
+    toSettingsButton.hidden = resetButton.hidden = !hasArea;
+    workspace.classList.toggle('has-area', hasArea);
     if (drawing) return;   // updateDraft() owns the hint while corners are placed
-    if (pickHomeMode) ui.message(mapHint, mobile ? 'map.pickHomeTouch' : 'map.pickHomeMouse');
-    else if (hasRoute) ui.message(mapHint, 'map.routeReady');
+    if (routeStatus.classList.contains('error')) ui.message(mapHint, routeStatus.dataset.messageKey);
+    else if (calculating) ui.message(mapHint, 'route.calculating');
+    else if (pickHomeMode) ui.message(mapHint, mobile ? 'map.pickHomeTouch' : 'map.pickHomeMouse');
+    else if (hasRoute) ui.message(mapHint, overBattery ? 'map.routeOver' : 'map.routeReady');
     else if (hasArea) ui.message(mapHint, hasHome ? 'map.homeReady' : 'map.areaReady');
     else ui.message(mapHint, mobile ? 'map.startTouch' : 'map.startMouse');
   }
@@ -119,6 +152,8 @@
   // Use the same drawing controls on mouse and touch. A point is added only
   // after a short stationary press, so panning never creates corners.
   let drawing = false;
+  let overBattery = false;   // the flight needs more than the safe share of the battery
+  let flightTimeText = '';
   let corners = [];
   let pointerStart = null;
   const draftLayers = L.layerGroup().addTo(map);
@@ -187,9 +222,14 @@
     if (estimate) estimate.fixedSeconds = flightTime.fixedSeconds(polygon, home, alt);
     const state = flightTime.budget(estimate, minutes);
     const tone = estimate ? state.tone : 'idle';
+    if (overBattery !== (tone === 'over')) {
+      overBattery = tone === 'over';
+      if (lastWaypoints.length) refreshSteps();
+    }
     const pct = Math.round(state.share * 100);
     const time = flightTime.formatMinutes(estimate ? estimate.seconds : 0);
     const value = ui.t('meter.value', { time, limit: minutes });
+    flightTimeText = value;
     meter.className = `flight-meter tone-${tone}`;
     mapMeter.className = `map-flight-meter tone-${tone}`;
     meterValue.textContent = value;
@@ -280,13 +320,31 @@
   map.on(L.Draw.Event.DELETED, () => areaHandles.clearLayers());
   ui.message(document.getElementById('areaInstructions'), mobile ? 'map.instructionsTouch' : 'map.instructionsMouse');
   refreshSteps();
-  ['survey:home', 'survey:route', 'survey:clear'].forEach(name => document.addEventListener(name, refreshSteps));
+  ['survey:home', 'survey:route', 'survey:clear', 'survey:calculating', 'survey:status'].forEach(name => document.addEventListener(name, refreshSteps));
+  document.addEventListener('survey:settings-error', () => {
+    if (workspace.classList.contains('map-expanded')) setFullMap(false);
+  });
   document.addEventListener('survey:route', scrollToMap);
   setHomeBtn.addEventListener('click', () => {
     refreshSteps();
     if (pickHomeMode) scrollToMap();
   });
-  resetButton.addEventListener('click', () => {
+  toSettingsButton.addEventListener('click', scrollToSettings);
+  // Warn before downloading a flight the battery cannot safely do, then say what to do with the file.
+  async function downloadPlan() {
+    if (!lastWaypoints.length) return exportCSV();   // shows why there is nothing to download
+    refreshFlightMeter();
+    if (overBattery && !await ask({
+      title: ui.t('battery.title'), text: ui.t('battery.text', { time: flightTimeText }),
+      ok: ui.t('battery.download'), cancel: ui.t('battery.back'), danger: true
+    })) return;
+    if (!lastWaypoints.length) return;
+    exportCSV();
+    ask({ title: ui.t('next.title'), text: ui.t('next.text'), ok: ui.t('next.ok') });
+  }
+  exportBtn.addEventListener('click', downloadPlan);
+  resetButton.addEventListener('click', async () => {
+    if (!await ask({ title: ui.t('reset.title'), text: ui.t('reset.text'), ok: ui.t('reset.ok'), cancel: ui.t('map.cancel'), danger: true })) return;
     clearHome();
     drawnItems.clearLayers();
     map.fire(L.Draw.Event.DELETED);
@@ -294,7 +352,9 @@
   });
   startAreaButton.addEventListener('click', () => {
     if (drawnItems.getLayers().length) {
-      scrollToSettings();
+      if (pickHomeMode || !homeLatLng) setHomeBtn.click();
+      else if (!lastWaypoints.length) sendPolygonToServer();
+      else downloadPlan();
       return;
     }
     drawing = true;
@@ -319,7 +379,7 @@
     stopDrawing();
     map.fire(L.Draw.Event.CREATED, { layer: polygon });
     map.stop();
-    map.fitBounds(polygon.getBounds(), { padding: [24, 24], animate: false });
+    map.fitBounds(polygon.getBounds(), { ...mapPadding(), animate: false });
   });
   cancelButton.addEventListener('click', () => {
     stopDrawing();
@@ -355,6 +415,7 @@
   let followPending = !restoredView;
   let locationWatch = null;
   let locationHintShown = false;
+  let locationAsked = false;   // the user pressed the button; otherwise a failure stays silent
   function onLocation(position) {
     const { latitude, longitude, accuracy } = position.coords;
     userLatLng = L.latLng(latitude, longitude);
@@ -382,11 +443,11 @@
     locateButton.classList.remove('active');
     if (error.code === error.PERMISSION_DENIED) {
       stopLocation();
-      if (followPending) { followPending = false; ui.message(mapHint, 'map.locateDenied'); locationHintShown = true; }
+      if (followPending && locationAsked) { ui.message(mapHint, 'map.locateDenied'); locationHintShown = true; }
+      followPending = false;
     } else if (followPending) {
       followPending = false;
-      ui.message(mapHint, 'map.locateUnavailable');
-      locationHintShown = true;
+      if (locationAsked) { ui.message(mapHint, 'map.locateUnavailable'); locationHintShown = true; }
     }
   }
   function stopLocation() {
@@ -403,7 +464,7 @@
     if (!('geolocation' in navigator)) locateButton.hidden = true;
     locateButton.addEventListener('click', () => {
       if (userLatLng) map.setView(userLatLng, Math.max(map.getZoom(), 17));
-      else { followPending = true; startLocation(); }
+      else { locationAsked = true; followPending = true; startLocation(); }
     });
   }
   startLocation();

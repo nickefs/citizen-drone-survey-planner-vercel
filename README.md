@@ -55,15 +55,15 @@ flowchart TD
 
 ## How to Use
 
-The highlighted button is always the next step.
+The main button on the map always does the next step.
 
 1. Press **Draw area**, click the map to place the corners, then press **Finish area**.
-2. Press **Flight settings ↓** on the map and set the altitude.
-3. Press **Set home point** and click where the drone will take off.
-4. Press **Generate survey route**. The page moves up to the map when the route is ready.
-5. Review the route and press **Download waypoint CSV**.
+2. Press **Set takeoff point** and click where the drone will take off.
+3. Press **Flight settings ↓** to check the altitude and the other settings.
+4. Press **Generate route** and review the route on the map.
+5. Press **Download CSV**. If the flight is too long for the battery, the page warns first.
 
-The red **Reset** button clears the area, the home point and the route. The altitude and camera settings stay.
+The red **Reset** button asks, then clears the area, the home point and the route. The altitude and camera settings stay.
 
 ## Features
 
@@ -108,7 +108,7 @@ The frontend sends the polygon to `POST /api/survey`. On Vercel a serverless fun
 
 ## Default Survey Configuration
 
-The default camera is set in one place, `public/camera.js`. The page and the server read it from there. The values can be changed for one plan under **Camera and overlap settings**:
+The default camera is set in one place, `public/camera.js`. The page and the server read it from there. The values can be changed for one plan under **Camera and overlap (advanced)**:
 
 | Parameter | Value |
 | --- | ---: |
