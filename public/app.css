@@ -273,3 +273,9 @@ html[data-effective-theme="dark"] .tone-ok .flight-meter-bar i { background: #4a
 html[data-effective-theme="dark"] .tone-caution .flight-meter-bar i { background: #fcd34d; }
 html[data-effective-theme="dark"] .tone-over .flight-meter-bar i { background: #ff9a9a; }
 html[data-effective-theme="dark"] .flight-meter.tone-over .flight-meter-head strong { color: #ff9a9a; }
+
+/* Wrong camera values */
+html .settingsGrid input[aria-invalid="true"], html .settings-toggle.has-error { border-color: #c62828; box-shadow: 0 0 0 1px #c62828; }
+.camera-error { margin-top: 10px; color: #c62828 !important; font-size: 12px; font-weight: 600; white-space: pre-line; }
+html[data-effective-theme="dark"] .settingsGrid input[aria-invalid="true"], html[data-effective-theme="dark"] .settings-toggle.has-error { border-color: #ff9a9a; box-shadow: 0 0 0 1px #ff9a9a; }
+html[data-effective-theme="dark"] .camera-error { color: #ff9a9a !important; }

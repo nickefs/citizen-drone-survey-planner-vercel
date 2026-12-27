@@ -72,6 +72,7 @@ The red **Reset** button clears the area, the home point and the route. The alti
 - Required UAV Home-position selection before route generation
 - Guided steps that highlight the next action, and a Reset button
 - Configurable flight altitude, camera, overlap and turnaround distance
+- Checks the camera values and marks wrong ones before a route is generated
 - Live ground resolution (GSD) and estimated flight time against the battery limit
 - Automatic survey-line spacing from camera geometry and image overlap
 - Automatic camera-trigger spacing
@@ -228,7 +229,7 @@ Example request body:
 }
 ```
 
-Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. A value outside the accepted range is replaced by its default, so check the returned `camera` for the values really used.
+Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. A camera value that is empty or outside the accepted range (`LIMITS` in the same file) returns error 400. Other optional values outside their range use the default.
 
 The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. It also contains `camera`, the values used for the route. The CSV export repeats the spacing (`trigger_m`) and the camera (`sensor_w_mm`, `sensor_h_mm`, `focal_mm`, `image_w_px`, `image_h_px`) on every line, so the companion computer needs no camera settings of its own.
 
@@ -240,6 +241,5 @@ The application can also run as a Docker web service. The Docker build installs 
 
 ## Future Improvements
 
-- Show an error for camera values outside the accepted range, instead of using the defaults
 - Add mission-format export for common UAV autopilots
 - Extend the automated tests for survey geometry
