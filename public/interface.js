@@ -174,8 +174,9 @@
     const alt = readRangeNumber('altInput', DEFAULT_ALT, 1, 500);
     const home = homeLatLng ? { lat: homeLatLng.lat, lon: homeLatLng.lng } : null;
     const polygon = meterPolygon();
-    let estimate = polygon ? flightTime.estimatePolygon(polygon, home, {
-      camera: readCameraSettings(), alt, turnaround: readRangeNumber('turnaroundInput', DEFAULT_TURNAROUND, 0, 100)
+    const camera = readCameraSettings();   // null while a camera value is wrong
+    let estimate = polygon && camera ? flightTime.estimatePolygon(polygon, home, {
+      camera, alt, turnaround: readRangeNumber('turnaroundInput', DEFAULT_TURNAROUND, 0, 100)
     }) : null;
     if (estimate && points.length) {
       const exact = flightTime.routeTime(points, home, Number(points[0].alt_m) || alt);
@@ -196,7 +197,7 @@
     meterBar.setAttribute('aria-valuetext', `${value} (${pct}%)`);
     mapMeter.hidden = !estimate;
     if (!estimate) {
-      meterHint.textContent = ui.t('meter.none');
+      meterHint.textContent = ui.t(polygon && !camera ? 'camera.fix' : 'meter.none');
       return;
     }
     const safe = Math.round(state.safeSeconds / 6) / 10;

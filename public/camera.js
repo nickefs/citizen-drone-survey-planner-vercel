@@ -11,6 +11,24 @@
   };
   const OVERLAP = { front_overlap_pct: 25, side_overlap_pct: 25 };
 
+  // Accepted range of each value. The page and the server both check with these.
+  const LIMITS = {
+    sensor_width_mm: [0.1, 100],
+    sensor_height_mm: [0.1, 100],
+    focal_length_mm: [0.1, 200],
+    image_width_px: [1, 20000],
+    image_height_px: [1, 20000],
+    front_overlap_pct: [0, 95],
+    side_overlap_pct: [0, 95]
+  };
+  // The value as a number, or null if it is empty, not a number or out of range.
+  function parseValue(name, value) {
+    if (typeof value !== 'number' && (typeof value !== 'string' || value.trim() === '')) return null;
+    const n = name.endsWith('_px') ? Math.round(Number(value)) : Number(value);
+    const [min, max] = LIMITS[name];
+    return n >= min && n <= max ? n : null;
+  }
+
   // CSV column -> camera value. The Pi reads the same names in camera_info.py.
   const CSV_COLUMNS = {
     sensor_w_mm: 'sensor_width_mm',
@@ -20,7 +38,7 @@
     image_h_px: 'image_height_px'
   };
 
-  const api = { CAMERA, OVERLAP, CSV_COLUMNS };
+  const api = { CAMERA, OVERLAP, LIMITS, CSV_COLUMNS, parseValue };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') root.droneCamera = api;
 })(typeof window !== 'undefined' ? window : globalThis);
