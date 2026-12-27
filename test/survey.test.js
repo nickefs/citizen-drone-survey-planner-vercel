@@ -57,6 +57,16 @@ test("rejects wrong camera values instead of using the defaults", async () => {
   assert.equal((await run({ focal_length_mm: "6" })).camera.focal_length_mm, 6);
 });
 
+test("rejects a wrong turnaround, and uses the default only when it is missing", async () => {
+  const run = extra => runSurvey({ polygon, altitude_m: 10, home: { lat: 39.1012, lon: 26.4398 }, ...extra });
+  for (const turnaround_m of ["", "abc", null, NaN, -1, 101]) {
+    assert.throws(() => run({ turnaround_m }), { status: 400, message: /Invalid turnaround value/ });
+  }
+  const [missing, three, zero] = await Promise.all([run({}), run({ turnaround_m: 3 }), run({ turnaround_m: 0 })]);
+  assert.deepEqual(missing, three);
+  assert.notDeepEqual(zero.waypoints, three.waypoints);
+});
+
 test("rejects malformed polygon coordinates", () => {
   assert.throws(() => runSurvey({ polygon: [{ lat: 91, lon: 0 }, ...polygon] }), { status: 400 });
 });

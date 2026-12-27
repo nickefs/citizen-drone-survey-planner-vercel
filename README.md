@@ -55,15 +55,15 @@ flowchart TD
 
 ## How to Use
 
-The highlighted button is always the next step.
+The main button on the map always does the next step.
 
 1. Press **Draw area**, click the map to place the corners, then press **Finish area**.
-2. Press **Flight settings ↓** on the map and set the altitude.
-3. Press **Set home point** and click where the drone will take off.
-4. Press **Generate survey route**. The page moves up to the map when the route is ready.
-5. Review the route and press **Download waypoint CSV**.
+2. Press **Set takeoff point** and click where the drone will take off.
+3. Press **Flight settings ↓** to check the altitude and the other settings.
+4. Press **Generate route** and review the route on the map.
+5. Press **Download CSV**. If the flight is too long for the battery, the page warns first.
 
-The red **Reset** button clears the area, the home point and the route. The altitude and camera settings stay.
+The red **Reset** button asks, then clears the area, the home point and the route. The altitude and camera settings stay.
 
 ## Features
 
@@ -72,7 +72,7 @@ The red **Reset** button clears the area, the home point and the route. The alti
 - Required UAV Home-position selection before route generation
 - Guided steps that highlight the next action, and a Reset button
 - Configurable flight altitude, camera, overlap and turnaround distance
-- Checks the camera values and marks wrong ones before a route is generated
+- Checks the camera, overlap and turnaround values and marks wrong ones before a route is generated
 - Live ground resolution (GSD) and estimated flight time against the battery limit
 - Automatic survey-line spacing from camera geometry and image overlap
 - Automatic camera-trigger spacing
@@ -108,7 +108,7 @@ The frontend sends the polygon to `POST /api/survey`. On Vercel a serverless fun
 
 ## Default Survey Configuration
 
-The default camera is set in one place, `public/camera.js`. The page and the server read it from there. The values can be changed for one plan under **Camera and overlap settings**:
+The default camera is set in one place, `public/camera.js`. The page and the server read it from there. The values can be changed for one plan under **Camera and overlap (advanced)**:
 
 | Parameter | Value |
 | --- | ---: |
@@ -229,7 +229,7 @@ Example request body:
 }
 ```
 
-Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. A camera value that is empty or outside the accepted range (`LIMITS` in the same file) returns error 400. Other optional values outside their range use the default.
+Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. A camera or turnaround value that is empty or outside the accepted range (in the same file) returns error 400. An altitude outside 1–500 m uses the default.
 
 The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. It also contains `camera`, the values used for the route. The CSV export repeats the spacing (`trigger_m`) and the camera (`sensor_w_mm`, `sensor_h_mm`, `focal_mm`, `image_w_px`, `image_h_px`) on every line, so the companion computer needs no camera settings of its own.
 
