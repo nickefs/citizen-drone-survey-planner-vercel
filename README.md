@@ -1,5 +1,7 @@
 # UAV Survey Waypoint Generator
 
+**Live: [survey-planner.nefs.gr](https://survey-planner.nefs.gr)**
+
 A web-based tool for planning UAV mapping surveys. The user draws a survey polygon on an interactive satellite map, selects a Home position, and the application generates an optimized sequence of survey waypoints.
 
 ## Preview
@@ -13,7 +15,7 @@ This repository contains the mission-planning component of a larger UAV mapping 
 
 The system is organized into two separate software components:
 
-**1. [UAV Survey Waypoint Generator](https://github.com/nickefs/citizen-drone-survey-planner)**
+**1. UAV Survey Waypoint Generator** (this repository)
 
 A web-based mission planner that generates survey routes from user-defined geographic areas, taking into account camera geometry, image overlap, flight altitude, and route efficiency.
 
@@ -51,26 +53,41 @@ flowchart TD
   ```
 
 
+## How to Use
+
+The highlighted button is always the next step.
+
+1. Press **Draw area**, click the map to place the corners, then press **Finish area**.
+2. Press **Flight settings ↓** on the map and set the altitude.
+3. Press **Set home point** and click where the drone will take off.
+4. Press **Generate survey route**. The page moves up to the map when the route is ready.
+5. Review the route and press **Download waypoint CSV**.
+
+The red **Reset** button clears the area, the home point and the route. The altitude and camera settings stay.
+
 ## Features
 
 - Interactive satellite map using Leaflet and Leaflet Draw
 - Polygon-based survey area definition
 - Required UAV Home-position selection before route generation
-- Configurable flight altitude
+- Guided steps that highlight the next action, and a Reset button
+- Configurable flight altitude, camera, overlap and turnaround distance
+- Live ground resolution (GSD) and estimated flight time against the battery limit
 - Automatic survey-line spacing from camera geometry and image overlap
 - Automatic camera-trigger spacing
 - Automatic search for an efficient survey grid angle
 - Home-aware survey start selection using the actual first waypoint; Home is not exported as a takeoff or return waypoint
 - Turnaround and interior trigger waypoints
-- CSV waypoint export
-- Docker-based deployment
+- CSV waypoint export with the photo spacing and camera values
+- English and Greek interface, light and dark themes, phone layout
+- Runs on Vercel or with Docker
 
 ## Architecture
 
 ```text
 Browser / Leaflet
        |
-       | polygon + altitude + home
+       | polygon + altitude + home + camera
        v
 Node.js / Express API
        |
@@ -86,11 +103,11 @@ Generated Waypoints
 Map visualization / CSV export
 ```
 
-The frontend sends the polygon to `POST /api/survey`. The Node.js server launches the compiled C++ `survey_cli` program. The C++ engine calculates the survey geometry and returns the generated waypoints as JSON.
+The frontend sends the polygon to `POST /api/survey`. On Vercel a serverless function handles it, and locally the Express server does. Both launch the compiled C++ `survey_cli` program. The C++ engine calculates the survey geometry and returns the generated waypoints as JSON.
 
-## Current Survey Configuration
+## Default Survey Configuration
 
-The default camera is set in one place, `public/camera.js`. The page and the server read it from there:
+The default camera is set in one place, `public/camera.js`. The page and the server read it from there. The values can be changed for one plan under **Camera and overlap settings**:
 
 | Parameter | Value |
 | --- | ---: |
@@ -110,22 +127,24 @@ The generator evaluates survey grid angles and selects the route with the lowest
 ## Project Structure
 
 ```text
-citizen-drone/
-├── cpp/
-│   ├── nqt_helpers.hpp
-│   ├── nqt_survey.cpp
-│   ├── nqt_survey.hpp
-│   └── survey_cli.cpp
+citizen-drone-survey-planner-vercel/
+├── api/                  # Vercel functions: /api/survey, /api/ping
+├── cpp/                  # C++ survey engine
+├── docs/screenshots/
+├── lib/run-survey.js     # checks the request and runs the C++ engine
 ├── public/
-│   └── index.html
-├── docs/
-│   └── screenshots/
+│   ├── index.html        # page, map and CSV export
+│   ├── interface.js      # drawing, guided steps, waypoint list
+│   ├── preferences.js    # English / Greek texts, light / dark theme
+│   ├── camera.js         # camera and overlap defaults
+│   ├── flight-time.js    # flight-time estimate
+│   ├── gesture.js        # touch handling on the map
+│   └── app.css
+├── scripts/build-cli.js  # compiles the C++ engine
+├── test/                 # automated tests
 ├── Dockerfile
-├── package.json
-├── server.js
-├── .dockerignore
-├── .gitignore
-└── README.md
+├── server.js             # Express server for local and Docker use
+└── vercel.json
 ```
 
 ## Run with Docker
@@ -156,16 +175,11 @@ Requirements:
 - npm
 - A C++17-compatible compiler such as `g++`
 
-Compile the C++ survey generator:
-
-```bash
-g++ -O2 -std=c++17 cpp/nqt_survey.cpp cpp/survey_cli.cpp -Icpp -o survey_cli
-```
-
-Install the Node.js dependencies:
+Install the Node.js dependencies and compile the C++ survey generator:
 
 ```bash
 npm install
+npm run build
 ```
 
 Start the server:
@@ -175,6 +189,12 @@ npm start
 ```
 
 Then open `http://localhost:3000`.
+
+Run the tests (after the build):
+
+```bash
+npm test
+```
 
 ## API
 
@@ -203,20 +223,23 @@ Example request body:
   "home": {
     "lat": 39.1012,
     "lon": 26.4398
-  }
+  },
+  "turnaround_m": 3
 }
 ```
 
-Home is required. The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. It also contains `camera`, the values used for the route. The CSV export repeats the spacing (`trigger_m`) and the camera (`sensor_w_mm`, `sensor_h_mm`, `focal_mm`, `image_w_px`, `image_h_px`) on every line, so the companion computer needs no camera settings of its own.
+Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. A value outside the accepted range is replaced by its default, so check the returned `camera` for the values really used.
+
+The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. It also contains `camera`, the values used for the route. The CSV export repeats the spacing (`trigger_m`) and the camera (`sensor_w_mm`, `sensor_h_mm`, `focal_mm`, `image_w_px`, `image_h_px`) on every line, so the companion computer needs no camera settings of its own.
 
 ## Deployment
 
-The application is containerized with Docker and can be deployed as a web service. The Docker build installs the Node.js dependencies, compiles the C++ survey engine, and starts the Express server.
+The live site is on Vercel. Every push to `main` is built and published, and pull requests get a preview deployment. The build compiles the C++ engine (`npm run build`).
+
+The application can also run as a Docker web service. The Docker build installs the Node.js dependencies, compiles the C++ survey engine, and starts the Express server.
 
 ## Future Improvements
 
-- Make camera parameters configurable from the web interface
-- Make overlap settings configurable
+- Show an error for camera values outside the accepted range, instead of using the defaults
 - Add mission-format export for common UAV autopilots
-- Add automated tests for survey geometry
-- Separate frontend JavaScript and CSS as the interface grows
+- Extend the automated tests for survey geometry
