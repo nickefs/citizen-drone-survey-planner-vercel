@@ -19,8 +19,11 @@
     straightDeg: 20,      // heading change below this = flies straight through
     turnPenalty: 25       // same route cost as the C++ engine (m per line change)
   };
-  // Share of the battery's flight time a mission may use. Above this the meter is red.
-  const SAFE_SHARE = 0.8;
+  // The meter is red for flights over 11 minutes, with the drone's 13-minute battery.
+  // If the battery time in the settings changes, the red limit moves with it.
+  const RED_MINUTES = 11;
+  const BATTERY_MINUTES = 13;
+  const SAFE_SHARE = RED_MINUTES / BATTERY_MINUTES;
   const CAUTION_SHARE = 0.6;
   const R = 6371000;
   const rad = deg => deg * Math.PI / 180;
@@ -199,7 +202,7 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  const api = { FLIGHT, SAFE_SHARE, CAUTION_SHARE, routeTime, estimatePolygon, fixedSeconds, budget, lineSpacing, formatMinutes };
+  const api = { FLIGHT, RED_MINUTES, BATTERY_MINUTES, SAFE_SHARE, CAUTION_SHARE, routeTime, estimatePolygon, fixedSeconds, budget, lineSpacing, formatMinutes };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') root.flightTime = api;
 })(typeof window !== 'undefined' ? window : globalThis);

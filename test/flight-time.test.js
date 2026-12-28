@@ -34,14 +34,20 @@ test('flying higher covers the same area faster', () => {
   assert.ok(high < low, `${high} < ${low}`);
 });
 
-test('meter tones follow 60 % / 80 % of the flight time', () => {
+test('the meter is red only over 11 minutes', () => {
+  assert.equal(ft.budget({ seconds: 11 * 60 }, 13).tone, 'caution');
+  assert.equal(ft.budget({ seconds: 11 * 60 + 1 }, 13).tone, 'over');
+  assert.equal(ft.budget(null, 13).safeSeconds, 11 * 60);
+});
+
+test('meter tones follow the share of the flight time', () => {
   assert.equal(ft.budget({ seconds: 0.5 * 780 }, 13).tone, 'ok');
   assert.equal(ft.budget({ seconds: 0.7 * 780 }, 13).tone, 'caution');
   assert.equal(ft.budget({ seconds: 0.9 * 780 }, 13).tone, 'over');
   assert.equal(ft.budget(null, 13).share, 0);
 });
 
-test('the suggested largest area really fills about 80 % of the battery', () => {
+test('the suggested largest area really fills the battery up to the red limit', () => {
   const opts = { camera, alt: 10, turnaround: 3 };
   const poly = rect(60, 40);
   const est = ft.estimatePolygon(poly, home, opts);
