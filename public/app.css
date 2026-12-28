@@ -53,7 +53,7 @@ h2 { margin: 0; font-size: 17px; letter-spacing: -.02em; }
 .action-section { padding-bottom: 0; }
 #floatingSurveyBtn { position: static; display: flex; align-items: center; justify-content: space-between; width: 100%; height: auto; min-height: 48px; margin: 14px 0 0; padding: 12px 15px; border: 1px solid #c3c3ca; border-radius: 8px; background: #fff; color: #111113; box-shadow: none; font-size: 14px; font-weight: 750; }
 #floatingSurveyBtn:hover:not(:disabled) { background: #f0f0f2; }
-/* The next step stands out: black on the light theme, white on the dark one. */
+/* The page is always dark: its colours are in the data-effective-theme="dark" rules below. There the next step stands out in white. */
 #setHomeBtn.is-next, #floatingSurveyBtn.is-next, #exportCsvBtn.is-next { background: #111113; border-color: #111113; color: #fff; }
 #setHomeBtn.is-next:hover:not(:disabled), #floatingSurveyBtn.is-next:hover:not(:disabled), #exportCsvBtn.is-next:hover:not(:disabled) { background: #2b2b2f; }
 #floatingSurveyBtn span { font-size: 22px; line-height: 1; }
