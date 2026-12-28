@@ -4,9 +4,8 @@
       title: 'UAV Survey Planner | Plan and export waypoints',
       description: 'Draw a survey area, generate UAV waypoints and export a flight route for review.',
       'aria.controls': 'Survey controls', 'aria.map': 'Interactive survey map',
-      'aria.preferences': 'Display preferences', 'aria.language': 'Language', 'aria.appearance': 'Appearance',
-      'label.language': 'Language', 'label.appearance': 'Appearance',
-      'theme.system': 'Auto', 'theme.light': 'Light', 'theme.dark': 'Dark',
+      'aria.preferences': 'Display preferences', 'aria.language': 'Language',
+      'label.language': 'Language',
       eyebrow: 'Flight planning', heading: 'Plan your survey',
       introduction: 'Draw an area, choose your flight settings, and review the route before exporting it.',
       'area.title': 'Survey area', 'flight.title': 'Flight settings',
@@ -59,7 +58,7 @@
       'map.toSettings': 'Flight settings ↓', 'map.reset': 'Reset', 'map.resetTitle': 'Clear the area, home point and route',
       'map.areaReady': 'Area set. Drag a corner to adjust it, then press Set takeoff point.',
       'step.home': 'Set takeoff point', 'step.generate': 'Generate route', 'step.download': 'Download CSV',
-      'preferences.button': 'Language and theme',
+      'preferences.button': 'Language',
       'battery.title': 'This flight is too long for the battery',
       'battery.text': 'Estimated flight time: {time}. The drone may not make it back. Make the area smaller, or split it into more flights.',
       'battery.download': 'Download anyway', 'battery.back': 'Go back',
@@ -96,9 +95,8 @@
       title: 'Σχέδιο πτήσης drone | Survey Planner',
       description: 'Ορίστε την περιοχή πτήσης, δείτε το σχέδιο στον χάρτη και κατεβάστε τα σημεία σε CSV.',
       'aria.controls': 'Στοιχεία σχεδίου πτήσης', 'aria.map': 'Χάρτης σχεδίου πτήσης',
-      'aria.preferences': 'Προτιμήσεις προβολής', 'aria.language': 'Γλώσσα', 'aria.appearance': 'Θέμα',
-      'label.language': 'Γλώσσα', 'label.appearance': 'Θέμα',
-      'theme.system': 'Συσκευή', 'theme.light': 'Φωτεινό', 'theme.dark': 'Σκοτεινό',
+      'aria.preferences': 'Προτιμήσεις προβολής', 'aria.language': 'Γλώσσα',
+      'label.language': 'Γλώσσα',
       eyebrow: 'ΣΧΕΔΙΟ ΠΤΗΣΗΣ', heading: 'Σχεδιάστε την πτήση σας',
       introduction: 'Σημειώστε την περιοχή στον χάρτη, ορίστε το ύψος πτήσης και ελέγξτε το σχέδιο πριν το κατεβάσετε.',
       'area.title': 'Περιοχή πτήσης', 'flight.title': 'Στοιχεία πτήσης',
@@ -154,7 +152,7 @@
       'map.toSettings': 'Στοιχεία πτήσης ↓', 'map.reset': 'Επαναφορά', 'map.resetTitle': 'Διαγραφή περιοχής, απογείωσης και σχεδίου πτήσης',
       'map.areaReady': 'Η περιοχή ορίστηκε. Σύρετε μια γωνία για διόρθωση ή πατήστε «Σημείο απογείωσης».',
       'step.home': 'Σημείο απογείωσης', 'step.generate': 'Δημιουργία σχεδίου', 'step.download': 'Λήψη CSV',
-      'preferences.button': 'Γλώσσα και θέμα',
+      'preferences.button': 'Γλώσσα',
       'battery.title': 'Η πτήση είναι πολύ μεγάλη για την μπαταρία',
       'battery.text': 'Εκτιμώμενος χρόνος πτήσης: {time}. Το drone μπορεί να μην προλάβει να επιστρέψει. Μικρύνετε την περιοχή ή χωρίστε την σε περισσότερες πτήσεις.',
       'battery.download': 'Λήψη ούτως ή άλλως', 'battery.back': 'Πίσω',
@@ -194,14 +192,6 @@
   let language = ['en', 'el'].includes(queryLanguage) ? queryLanguage : (saved('survey-language') || (navigator.language.toLowerCase().startsWith('el') ? 'el' : 'en'));
   if (!copy[language]) language = 'en';
   if (['en', 'el'].includes(queryLanguage)) save('survey-language', language);
-  let theme = ['system', 'light', 'dark'].includes(saved('survey-theme')) ? saved('survey-theme') : 'system';
-  const deviceDark = matchMedia('(prefers-color-scheme: dark)');
-  const applyTheme = () => {
-    document.documentElement.dataset.effectiveTheme = theme === 'system' ? (deviceDark.matches ? 'dark' : 'light') : theme;
-    document.querySelectorAll('[data-theme-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.themeChoice === theme)));
-  };
-  applyTheme();
-  deviceDark.addEventListener('change', () => { if (theme === 'system') applyTheme(); });
   const t = (key, params = {}) => (copy[language][key] || copy.en[key] || key).replace(/\{(\w+)\}/g, (_, name) => String(params[name] ?? ''));
   const message = (element, key, params = {}) => {
     element.dataset.messageKey = key;
@@ -212,9 +202,7 @@
     ['.sidebar', 'aria.controls', 'aria-label'], ['.map-pane', 'aria.map', 'aria-label'],
     ['.preferences', 'aria.preferences', 'aria-label'], ['#preferencesBtn', 'preferences.button'], ['#toSettingsBtn', 'map.toSettings'],
     ['.preference-row:first-child .preference-options', 'aria.language', 'aria-label'],
-    ['.preference-row:last-child .preference-options', 'aria.appearance', 'aria-label'],
-    ['.preference-label.language', 'label.language'], ['.preference-label.appearance', 'label.appearance'],
-    ['[data-theme-choice="system"]', 'theme.system'], ['[data-theme-choice="light"]', 'theme.light'], ['[data-theme-choice="dark"]', 'theme.dark'],
+    ['.preference-label.language', 'label.language'],
     ['.sidebar-heading .eyebrow', 'eyebrow'], ['.sidebar-heading h1', 'heading'], ['.sidebar-heading p', 'introduction'],
     ['#area-title', 'area.title'], ['#flight-title', 'flight.title'], ['#route-title', 'route.title'], ['#waypoints-title', 'waypoints.title'],
     ['.field-label[for="altInput"]', 'altitude.label', 'first'], ['.field-label[for="altInput"] span', 'altitude.unit'],
@@ -250,7 +238,6 @@
       element.textContent = t(element.dataset.messageKey, JSON.parse(element.dataset.messageParams || '{}'));
     });
     document.querySelectorAll('[data-language-choice]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.languageChoice === language)));
-    applyTheme();
   };
   const setLanguage = value => {
     if (!copy[value] || language === value) return;
@@ -259,16 +246,9 @@
     render();
     document.dispatchEvent(new Event('survey:language'));
   };
-  const setTheme = value => {
-    if (!['system', 'light', 'dark'].includes(value)) return;
-    theme = value;
-    save('survey-theme', theme);
-    applyTheme();
-  };
   const init = () => {
     document.querySelectorAll('[data-language-choice]').forEach(button => button.addEventListener('click', () => setLanguage(button.dataset.languageChoice)));
-    document.querySelectorAll('[data-theme-choice]').forEach(button => button.addEventListener('click', () => setTheme(button.dataset.themeChoice)));
     render();
   };
-  window.ui = { t, message, init, setLanguage, setTheme, get language() { return language; }, get theme() { return theme; } };
+  window.ui = { t, message, init, setLanguage, get language() { return language; } };
 })();
