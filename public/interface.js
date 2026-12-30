@@ -151,6 +151,9 @@
 
   // Use the same drawing controls on mouse and touch. A point is added only
   // after a short stationary press, so panning never creates corners.
+  // Corners are placed only from this close (a phone then shows about 700 m), so nobody draws a whole region by mistake.
+  const MIN_DRAW_ZOOM = 16;
+  const tooFarToDraw = () => map.getZoom() < MIN_DRAW_ZOOM;
   let drawing = false;
   let overBattery = false;   // the flight needs more than the safe share of the battery
   let flightTimeText = '';
@@ -206,7 +209,7 @@
   }
   function refreshFlightMeter() {
     const minutes = readRangeNumber('flightTimeInput', 13, 1, 120);
-    const alt = readRangeNumber('altInput', DEFAULT_ALT, 1, 500);
+    const alt = readRangeNumber('altInput', DEFAULT_ALT, MIN_ALT, MAX_ALT);
     const home = homeLatLng ? { lat: homeLatLng.lat, lon: homeLatLng.lng } : null;
     const polygon = meterPolygon();
     const camera = readCameraSettings();   // null while a value is wrong, like turnaround
@@ -219,15 +222,16 @@
       const exact = flightTime.routeTime(points, home, Number(points[0].alt_m) || alt);
       estimate = { ...estimate, seconds: exact.seconds, distance: exact.distance };
     }
-    if (estimate) estimate.fixedSeconds = flightTime.fixedSeconds(polygon, home, alt);
+    if (estimate && !estimate.rough) estimate.fixedSeconds = flightTime.fixedSeconds(polygon, home, alt);
     const state = flightTime.budget(estimate, minutes);
     const tone = estimate ? state.tone : 'idle';
     if (overBattery !== (tone === 'over')) {
       overBattery = tone === 'over';
       if (lastWaypoints.length) refreshSteps();
     }
-    const pct = Math.round(state.share * 100);
-    const time = flightTime.formatMinutes(estimate ? estimate.seconds : 0);
+    const pct = Math.min(999, Math.round(state.share * 100));
+    const tooLong = flightTime.isTooLong(estimate);
+    const time = tooLong ? `${flightTime.MAX_PLAN_MINUTES}+` : flightTime.formatMinutes(estimate ? estimate.seconds : 0);
     const value = ui.t('meter.value', { time, limit: minutes });
     flightTimeText = value;
     meter.className = `flight-meter tone-${tone}`;
@@ -243,7 +247,7 @@
       return;
     }
     const safe = Math.round(state.safeSeconds / 6) / 10;
-    const parts = [ui.t(`meter.${state.tone}`, { safe, limit: minutes, pct })];
+    const parts = [ui.t(tooLong ? 'route.tooLong' : `meter.${state.tone}`, { safe, limit: minutes, pct })];
     if (state.maxAreaM2 != null) parts.push(ui.t('meter.max', { max: formatArea(state.maxAreaM2) }));
     if (!home) parts.push(ui.t('meter.noHome'));
     meterHint.textContent = parts.join(' ');
@@ -280,14 +284,17 @@
     if (drawing) {
       const count = corners.length;
       const cornersLabel = ui.t(count === 1 ? 'area.cornerOne' : 'area.cornerMany');
-      ui.message(mapHint, count ? (mobile ? 'map.drawingTouch' : 'map.drawingMouse') : (mobile ? 'map.placeTouch' : 'map.placeMouse'), { count, corners: cornersLabel });
+      ui.message(mapHint, tooFarToDraw() ? 'map.zoomIn' : count ? (mobile ? 'map.drawingTouch' : 'map.drawingMouse') : (mobile ? 'map.placeTouch' : 'map.placeMouse'), { count, corners: cornersLabel });
+      mapHint.classList.toggle('is-warning', tooFarToDraw());
       ui.message(areaStatus, 'area.placed', { count, corners: cornersLabel });
       areaStatus.classList.toggle('ready', count >= 3);
     }
     refreshFlightMeterSoon();
   }
+  map.on('zoomend', () => { if (drawing) updateDraft(); });
   function stopDrawing() {
     drawing = false;
+    mapHint.classList.remove('is-warning');
     pointerStart = null;
     corners = [];
     draftShapes.clearLayers();
@@ -398,7 +405,7 @@
     if (!drawing || !pointerStart || event.pointerId !== pointerStart.id) return;
     const tapped = window.isStationaryTap(pointerStart, event, performance.now() - pointerStart.time, window.scrollY);
     pointerStart = null;
-    if (!tapped) return;
+    if (!tapped || tooFarToDraw()) return;   // the hint already asks to zoom in
     const point = map.mouseEventToLatLng(event);
     if (corners.length && map.distance(corners[corners.length - 1], point) < .5) return;
     corners.push(point);

@@ -21,6 +21,8 @@
     front_overlap_pct: [0, 95],
     side_overlap_pct: [0, 95]
   };
+  // Flight altitude above the ground, in metres.
+  const ALTITUDE = { value: 10, limits: [1, 40] };
   // Extra distance flown past the area before turning, in metres.
   const TURNAROUND = { value: 3, limits: [0, 100] };
 
@@ -44,7 +46,7 @@
     image_h_px: 'image_height_px'
   };
 
-  const api = { CAMERA, OVERLAP, LIMITS, TURNAROUND, CSV_COLUMNS, parseNumber, parseValue };
+  const api = { CAMERA, OVERLAP, LIMITS, ALTITUDE, TURNAROUND, CSV_COLUMNS, parseNumber, parseValue };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') root.droneCamera = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -24,6 +24,8 @@
   const RED_MINUTES = 11;
   const BATTERY_MINUTES = 13;
   const SAFE_SHARE = RED_MINUTES / BATTERY_MINUTES;
+  // Longer plans are not calculated at all: a huge area would freeze the page and the server.
+  const MAX_PLAN_MINUTES = 60;
   const CAUTION_SHARE = 0.6;
   const R = 6371000;
   const rad = deg => deg * Math.PI / 180;
@@ -145,12 +147,19 @@
   // Estimate for a polygon that has not been sent to the engine yet. Like the engine it
   // tries line angles and start corners and keeps the shortest route from Home.
   // polygon: [{lat, lon}] (3+), home: {lat, lon} or null.
+  // For an area far over the limit it returns only a rough time (rough: true), without trying the lines.
   function estimatePolygon(polygon, home, opts) {
     if (!polygon || polygon.length < 3) return null;
     const origin = home || polygon[0];
     const proj = projector(origin);
     const poly = polygon.map(proj.toXY);
     const spacing = lineSpacing(opts.camera, opts.alt);
+    const area = polygonAreaM2(poly);
+    const size = axis => Math.max(...poly.map(p => p[axis])) - Math.min(...poly.map(p => p[axis]));
+    const roughDistance = Math.max(area / spacing, size('x'), size('y'));
+    if (roughDistance / FLIGHT.surveySpeed > 2 * MAX_PLAN_MINUTES * 60) {
+      return { seconds: roughDistance / FLIGHT.surveySpeed, distance: roughDistance, area, lines: 0, rough: true };
+    }
     const homeXY = { x: 0, y: 0 };
     let best = null;
     const tryAngle = angle => {
@@ -166,11 +175,12 @@
     };
     for (let a = -90; a <= 90; a += 5) tryAngle(a);
     if (best) for (let a = best.angle - 4; a <= best.angle + 4; a += 1) tryAngle(a);
-    const area = polygonAreaM2(poly);
     if (!best) return { seconds: 0, distance: 0, area, lines: 0 };
     const { seconds, distance } = routeTime(best.pts.map(proj.toLL), home, opts.alt);
     return { seconds, distance, area, lines: best.lines };
   }
+
+  const isTooLong = estimate => Boolean(estimate) && estimate.seconds > MAX_PLAN_MINUTES * 60;
 
   // Meter state for an estimate against the battery's flight time (minutes).
   function budget(estimate, flightMinutes) {
@@ -202,7 +212,7 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  const api = { FLIGHT, RED_MINUTES, BATTERY_MINUTES, SAFE_SHARE, CAUTION_SHARE, routeTime, estimatePolygon, fixedSeconds, budget, lineSpacing, formatMinutes };
+  const api = { FLIGHT, RED_MINUTES, BATTERY_MINUTES, MAX_PLAN_MINUTES, SAFE_SHARE, CAUTION_SHARE, routeTime, estimatePolygon, isTooLong, fixedSeconds, budget, lineSpacing, formatMinutes };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') root.flightTime = api;
 })(typeof window !== 'undefined' ? window : globalThis);

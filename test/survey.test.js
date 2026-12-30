@@ -1,7 +1,9 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { runSurvey } = require("../lib/run-survey");
-const { CAMERA, OVERLAP, LIMITS } = require("../public/camera");
+const { readFileSync } = require("node:fs");
+const path = require("node:path");
+const { CAMERA, OVERLAP, LIMITS, ALTITUDE } = require("../public/camera");
 
 const polygon = [
   { lat: 39.1010, lon: 26.4395 },
@@ -65,6 +67,50 @@ test("rejects a wrong turnaround, and uses the default only when it is missing",
   const [missing, three, zero] = await Promise.all([run({}), run({ turnaround_m: 3 }), run({ turnaround_m: 0 })]);
   assert.deepEqual(missing, three);
   assert.notDeepEqual(zero.waypoints, three.waypoints);
+});
+
+test("never plans above 40 m, and uses the default altitude only when it is missing", async () => {
+  const run = extra => runSurvey({ polygon, home: { lat: 39.1012, lon: 26.4398 }, ...extra });
+  assert.deepEqual(ALTITUDE.limits, [1, 40]);
+  for (const altitude_m of ["", "abc", null, NaN, 0, 40.1, 500]) {
+    assert.throws(() => run({ altitude_m }), { status: 400, message: /Invalid altitude value/ });
+  }
+  const [missing, top] = await Promise.all([run({}), run({ altitude_m: 40 })]);
+  assert.ok(missing.waypoints.every(point => point.alt_m === 10));
+  assert.ok(top.waypoints.every(point => point.alt_m === 40));
+});
+
+test("the page shows the same altitude limit", () => {
+  const page = name => readFileSync(path.join(__dirname, "../public", name), "utf8");
+  assert.match(page("index.html"), /id="altInput"[^>]* min="1" max="40"/);
+  assert.match(page("index.html"), new RegExp(`const DEFAULT_ALT = ${ALTITUDE.value};`));
+  for (const text of ["metres, up to 40", "between 1 and 40 metres", "μέτρα, έως 40", "από 1 έως 40 μέτρα"]) {
+    assert.ok(page("preferences.js").includes(text), text);
+  }
+});
+
+// A square with sides of the given metres, starting at Home.
+const home = { lat: 39.1, lon: 26.4 };
+const square = side => {
+  const lat = home.lat + side / 111195, lon = home.lon + side / (111195 * Math.cos(39.1 * Math.PI / 180));
+  return [home, { lat: home.lat, lon }, { lat, lon }, { lat, lon: home.lon }];
+};
+
+test("a flight over 60 minutes is refused at once, however big the area", () => {
+  const started = Date.now();
+  for (const side of [300, 1000, 5000, 100000, 3000000]) {
+    assert.throws(() => runSurvey({ polygon: square(side), home, altitude_m: 10 }), { status: 400, message: "Flight is too long" });
+  }
+  const farHome = { lat: 40.1, lon: 26.4 };
+  assert.throws(() => runSurvey({ polygon: square(50), home: farHome }), { status: 400, message: "Flight is too long" });
+  assert.ok(Date.now() - started < 1000);
+});
+
+test("a flight between the red limit and 60 minutes still gets a route", async () => {
+  const { estimatePolygon } = require("../public/flight-time");
+  const { seconds } = estimatePolygon(square(180), home, { camera: { ...CAMERA, ...OVERLAP }, alt: 10, turnaround: 3 });
+  assert.ok(seconds > 11 * 60 && seconds < 60 * 60, `${seconds}`);
+  assert.ok((await runSurvey({ polygon: square(180), home, altitude_m: 10 })).waypoints.length > 0);
 });
 
 test("rejects malformed polygon coordinates", () => {
