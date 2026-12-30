@@ -126,6 +126,7 @@ body.map-expanded { overflow: hidden; }
 .control-section .flight-meter-hint { margin-top: 8px; font-size: 12px; line-height: 1.45; }
 .tone-ok .flight-meter-bar i { background: #1a7f37; } .flight-meter.tone-ok, .map-flight-meter.tone-ok { border-left-color: #1a7f37; }
 .tone-caution .flight-meter-bar i { background: #b26a00; } .flight-meter.tone-caution, .map-flight-meter.tone-caution { border-left-color: #b26a00; }
+.map-hint.is-warning { border-left: 4px solid #b26a00; font-weight: 700; }
 .tone-over .flight-meter-bar i { background: #c62828; } .flight-meter.tone-over, .map-flight-meter.tone-over { border-left-color: #c62828; }
 .flight-meter.tone-over .flight-meter-head strong { color: #c62828; }
 @media (prefers-reduced-motion: reduce) { .flight-meter-bar i { transition: none; } }
@@ -270,6 +271,7 @@ html[data-effective-theme="dark"] .route-status.error { color: #ff9a9a !importan
 html[data-effective-theme="dark"] .flight-meter-bar { background: #343943; }
 html[data-effective-theme="dark"] .flight-meter-limit { background: #f4f4f5; }
 html[data-effective-theme="dark"] .tone-ok .flight-meter-bar i { background: #4ade80; }
+html[data-effective-theme="dark"] .map-hint.is-warning { border-left-color: #fcd34d; }
 html[data-effective-theme="dark"] .tone-caution .flight-meter-bar i { background: #fcd34d; }
 html[data-effective-theme="dark"] .tone-over .flight-meter-bar i { background: #ff9a9a; }
 html[data-effective-theme="dark"] .flight-meter.tone-over .flight-meter-head strong { color: #ff9a9a; }

@@ -29,7 +29,7 @@
       <section class="control-section" aria-labelledby="area-title"><div class="section-heading"><span class="step-number">01</span><h2 id="area-title">Survey area</h2></div><p id="areaInstructions">Choose Draw area, then click the map to place corners. Drag a corner to adjust it.</p><p id="areaStatus" class="inline-state">No area drawn yet</p>
         <div id="flightMeter" class="flight-meter tone-idle"><div class="flight-meter-head"><span id="flightMeterLabel">Estimated flight time</span><strong id="flightMeterValue">0:00</strong></div><div id="flightMeterBar" class="flight-meter-bar" role="meter" aria-labelledby="flightMeterLabel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="flightMeterFill"></i><b class="flight-meter-limit" aria-hidden="true"></b></div><p id="flightMeterHint" class="flight-meter-hint" aria-live="polite">Draw an area to see how much of the battery the flight needs.</p></div></section>
 
-      <section class="control-section" aria-labelledby="flight-title"><div class="section-heading"><span class="step-number">02</span><h2 id="flight-title">Flight settings</h2></div><label class="field-label" for="altInput">Altitude above ground <span>metres</span></label><input id="altInput" type="number" value="10" step="1" min="1" max="500" inputmode="decimal" /><div class="setting-row"><button id="setHomeBtn" type="button" title="Choose a takeoff point on the map">Set home point</button><button id="clearHomeBtn" type="button" title="Remove the home point" disabled>Clear</button></div><p id="homeStatus" class="field-hint">Set Home on the map before generating a route. The CSV contains survey waypoints only.</p><button id="settingsBtn" class="settings-toggle" type="button" aria-controls="settingsPanel">Camera and overlap settings <span aria-hidden="true">⌄</span></button>
+      <section class="control-section" aria-labelledby="flight-title"><div class="section-heading"><span class="step-number">02</span><h2 id="flight-title">Flight settings</h2></div><label class="field-label" for="altInput">Altitude above ground <span>metres, up to 40</span></label><input id="altInput" type="number" value="10" step="1" min="1" max="40" inputmode="decimal" /><div class="setting-row"><button id="setHomeBtn" type="button" title="Choose a takeoff point on the map">Set home point</button><button id="clearHomeBtn" type="button" title="Remove the home point" disabled>Clear</button></div><p id="homeStatus" class="field-hint">Set Home on the map before generating a route. The CSV contains survey waypoints only.</p><button id="settingsBtn" class="settings-toggle" type="button" aria-controls="settingsPanel">Camera and overlap settings <span aria-hidden="true">⌄</span></button>
         <div id="settingsPanel" aria-labelledby="settingsTitle"><div class="settingsHeader"><div id="settingsTitle" class="settingsTitle">Camera and overlap</div><button id="closeSettingsBtn" type="button" aria-label="Close settings">Close</button></div><div class="settingsGrid"><label for="sensorWidthInput">Sensor W/H (mm)</label><input id="sensorWidthInput" aria-label="Sensor width in millimetres" type="number" step="0.01" min="0.01" /><input id="sensorHeightInput" aria-label="Sensor height in millimetres" type="number" step="0.01" min="0.01" /><label for="focalLengthInput">Focal length (mm)</label><input id="focalLengthInput" class="wide" type="number" step="0.01" min="0.01" /><label for="imageWidthInput">Image W/H (px)</label><input id="imageWidthInput" aria-label="Image width in pixels" type="number" step="1" min="1" /><input id="imageHeightInput" aria-label="Image height in pixels" type="number" step="1" min="1" /><label for="frontOverlapInput">Overlap F/S (%)</label><input id="frontOverlapInput" aria-label="Front overlap percentage" type="number" step="1" min="0" max="95" /><input id="sideOverlapInput" aria-label="Side overlap percentage" type="number" step="1" min="0" max="95" /><label for="turnaroundInput">Turnaround (m)</label><input id="turnaroundInput" class="wide" type="number" value="3" step="0.5" min="0" max="100" /><label for="flightTimeInput">Flight time (min)</label><input id="flightTimeInput" class="wide" type="number" value="13" step="0.5" min="1" max="120" title="Flight time on a full battery" /></div><p id="cameraError" class="camera-error" role="alert" hidden></p><div class="gsdReadout"><span>Estimated ground resolution</span><strong id="gsdValue" class="gsdValue">-- cm/px</strong></div><p class="settingsHint">These settings apply when you generate the route.</p></div>
       </section>
 
@@ -48,6 +48,7 @@
 
   <script>
     const DEFAULT_ALT = 10;
+    const [MIN_ALT, MAX_ALT] = droneCamera.ALTITUDE.limits;
     const DEFAULT_CAMERA = { ...droneCamera.CAMERA, ...droneCamera.OVERLAP };   // from camera.js
     const CAMERA_INPUTS = {
       sensorWidthInput: 'sensor_width_mm', sensorHeightInput: 'sensor_height_mm', focalLengthInput: 'focal_length_mm',
@@ -131,7 +132,7 @@
     function computeGsdCmPerPixel() {
       const camera = readCameraSettings();
       if (!camera) return NaN;
-      const altitude = readRangeNumber('altInput', DEFAULT_ALT, 1, 500);
+      const altitude = readRangeNumber('altInput', DEFAULT_ALT, MIN_ALT, MAX_ALT);
       const gsdWidthCm = ((altitude * camera.sensor_width_mm / camera.focal_length_mm) / camera.image_width_px) * 100;
       const gsdHeightCm = ((altitude * camera.sensor_height_mm / camera.focal_length_mm) / camera.image_height_px) * 100;
       return (gsdWidthCm + gsdHeightCm) / 2;
@@ -142,13 +143,13 @@
       const gsdValue = document.getElementById('gsdValue');
       const altitudeText = document.getElementById('altInput').value;
       const altitude = altitudeText.trim() === '' ? NaN : Number(altitudeText);
-      const gsd = altitude >= 1 && altitude <= 500 ? computeGsdCmPerPixel() : NaN;
+      const gsd = altitude >= MIN_ALT && altitude <= MAX_ALT ? computeGsdCmPerPixel() : NaN;
       const value = Number.isFinite(gsd)
         ? `${new Intl.NumberFormat(ui.language === 'el' ? 'el-GR' : 'en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(gsd)} cm/px`
         : '-- cm/px';
       gsdValue.textContent = value;
       document.getElementById('mapGsdValue').textContent = value;
-      ui.message(document.getElementById('mapGsdAltitude'), 'gsd.altitude', { altitude: Number.isFinite(altitude) && altitude >= 1 && altitude <= 500 ? altitude : '—' });
+      ui.message(document.getElementById('mapGsdAltitude'), 'gsd.altitude', { altitude: Number.isFinite(altitude) && altitude >= MIN_ALT && altitude <= MAX_ALT ? altitude : '—' });
     }
 
     function bindGsdUpdates(id) {
@@ -157,7 +158,7 @@
       el.addEventListener('blur', updateGsdReadout);
     }
 
-    bindClamp('altInput', 1, 500);
+    bindClamp('altInput', MIN_ALT, MAX_ALT);
     bindClamp('frontOverlapInput', 0, 95);
     bindClamp('sideOverlapInput', 0, 95);
     bindClamp('turnaroundInput', 0, 100);
@@ -441,7 +442,7 @@
       }
 
       const altitude = Number(document.getElementById('altInput').value);
-      if (!Number.isFinite(altitude) || altitude < 1 || altitude > 500) {
+      if (!Number.isFinite(altitude) || altitude < MIN_ALT || altitude > MAX_ALT) {
         showStatus('route.altitude', 'error');
         document.dispatchEvent(new Event('survey:settings-error'));
         document.getElementById('altInput').focus();
@@ -482,8 +483,9 @@
         const data = await res.json();
         if (requestSerial !== routeRequestSerial) return;
         if (!res.ok) {
-          const knownErrors = { 'Invalid request': 'error.invalidRequest', 'Polygon must have 3 to 200 vertices': 'error.polygonCount', 'Invalid polygon coordinates': 'error.polygonCoordinates', 'Home point is required': 'route.noHome', 'Invalid home coordinates': 'error.homeCoordinates' };
+          const knownErrors = { 'Invalid request': 'error.invalidRequest', 'Polygon must have 3 to 200 vertices': 'error.polygonCount', 'Invalid polygon coordinates': 'error.polygonCoordinates', 'Home point is required': 'route.noHome', 'Invalid home coordinates': 'error.homeCoordinates', 'Flight is too long': 'route.tooLong' };
           if (/^Invalid (camera|turnaround) value/.test(data.error)) throw new Error('camera.fix');
+          if (/^Invalid altitude value/.test(data.error)) throw new Error('route.altitude');
           throw new Error(knownErrors[data.error] || 'route.failed');
         }
         if (!Array.isArray(data.waypoints) || !data.waypoints.length) throw new Error('route.empty');

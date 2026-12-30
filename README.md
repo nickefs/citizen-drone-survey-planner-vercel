@@ -57,11 +57,11 @@ flowchart TD
 
 The main button on the map always does the next step.
 
-1. Press **Draw area**, click the map to place the corners, then press **Finish area**.
+1. Press **Draw area**, click the map to place the corners, then press **Finish area**. From far away the page asks you to zoom in first.
 2. Press **Set takeoff point** and click where the drone will take off.
 3. Press **Flight settings ↓** to check the altitude and the other settings.
 4. Press **Generate route** and review the route on the map.
-5. Press **Download CSV**. If the flight is too long for the battery, the page warns first.
+5. Press **Download CSV**. If the flight is too long for the battery, the page warns first. Over 60 minutes no route is generated.
 
 The red **Reset** button asks, then clears the area, the home point and the route. The altitude and camera settings stay.
 
@@ -229,7 +229,7 @@ Example request body:
 }
 ```
 
-Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. A camera or turnaround value that is empty or outside the accepted range (in the same file) returns error 400. An altitude outside 1–500 m uses the default.
+Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. An altitude (1–40 m), camera or turnaround value that is empty or outside the accepted range (in the same file) returns error 400. So does a flight over 60 minutes (`MAX_PLAN_MINUTES` in `public/flight-time.js`).
 
 The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. It also contains `camera`, the values used for the route. The CSV export repeats the spacing (`trigger_m`) and the camera (`sensor_w_mm`, `sensor_h_mm`, `focal_mm`, `image_w_px`, `image_h_px`) on every line, so the companion computer needs no camera settings of its own.
 
