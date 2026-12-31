@@ -574,21 +574,6 @@
   }
   prevButton.addEventListener('click', () => { pageIndex--; renderList(); });
   nextButton.addEventListener('click', () => { pageIndex++; renderList(); });
-  // The ground each photo covers, as a soft white outline under the route, so that the ground
-  // stays visible. Drawn on a canvas, because a route can have over 1000 photos.
-  map.createPane('photos').style.zIndex = 390;
-  map.getPane('photos').style.pointerEvents = 'none';
-  const photoCanvas = L.canvas({ pane: 'photos' });
-  const photoLayer = L.layerGroup().addTo(map);
-  function showPhotos(waypoints, camera) {
-    photoLayer.clearLayers();
-    surveyPhotos.footprints(waypoints, camera).forEach(corners => {
-      L.polygon(corners, {
-        renderer: photoCanvas, interactive: false, smoothFactor: 0,
-        color: '#fff', weight: 1, opacity: .6, fill: false
-      }).addTo(photoLayer);
-    });
-  }
   // Small arrows on the route that show the direction of flight. Their size and distance are in
   // pixels, so they are placed again after every zoom.
   map.createPane('arrows').style.zIndex = 405;
@@ -609,7 +594,6 @@
   }
   map.on('zoomend', showArrows);
   document.addEventListener('survey:clear', () => {
-    photoLayer.clearLayers();
     arrowLayer.clearLayers();
     setAreaCornersLocked(false);
     points = [];
@@ -628,7 +612,6 @@
     setAreaCornersLocked(true);
     points = event.detail.waypoints;
     curvePoints = findCurvePoints(points);
-    showPhotos(points, event.detail.camera);
     selectedMarker = null;
     selectedIndex = 0;
     pageIndex = 0;

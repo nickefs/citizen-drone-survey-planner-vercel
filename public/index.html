@@ -45,7 +45,6 @@
   <script src="/preferences.js"></script>
   <script src="/camera.js"></script>
   <script src="/curves.js"></script>
-  <script src="/photos.js"></script>
   <script src="/arrows.js"></script>
   <script src="/flight-time.js"></script>
 
@@ -529,7 +528,7 @@
         lastTriggerDistance = Number(data.trigger_distance_m);
         lastCamera = data.camera;
         surveyLayer.clearLayers();
-        document.dispatchEvent(new CustomEvent('survey:route', { detail: { waypoints: data.waypoints, camera: data.camera } }));
+        document.dispatchEvent(new CustomEvent('survey:route', { detail: { waypoints: data.waypoints } }));
         map.fitBounds(routeViewBounds(data.waypoints), mapPadding());
         waypointCount.textContent = String(lastWaypoints.length);
         routeResult.hidden = false;

@@ -1,8 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { runSurvey } = require("../lib/run-survey");
-const { footprints } = require("../public/photos");
-const { CAMERA } = require("../public/camera");
 const flightTime = require("../public/flight-time");
 
 // Local metres (x east, y north) around a point, to and from coordinates.
@@ -47,8 +45,21 @@ function metresOutside(area, waypoints) {
   });
   return { all, withCamera };
 }
-function missedPercent(area, photos) {
-  const shapes = photos.map(corners => corners.map(([lat, lon]) => toXY({ lat, lon })));
+// The share of the area that no photo covers. A photo is taken at each SurveyEntry and
+// InteriorTrigger, straight down, with the wide side of the camera across the flight.
+function missedPercent(area, waypoints, camera) {
+  const xy = waypoints.map(toXY), shapes = [];
+  waypoints.forEach((point, i) => {
+    if (point.type !== "SurveyEntry" && point.type !== "InteriorTrigger") return;
+    let from = i, to = i + 1;
+    while (to < xy.length - 1 && distance(xy[i], xy[to]) < .05 && waypoints[to].type !== "SurveyExit") to++;
+    if (distance(xy[i], xy[to]) < .05) { to = i; from = i - 1; }
+    const d = distance(xy[from], xy[to]), u = [(xy[to][0] - xy[from][0]) / d, (xy[to][1] - xy[from][1]) / d];
+    const along = point.alt_m * camera.sensor_height_mm / camera.focal_length_mm / 2;
+    const across = point.alt_m * camera.sensor_width_mm / camera.focal_length_mm / 2;
+    shapes.push([[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([a, b]) =>
+      [xy[i][0] + a * along * u[0] - b * across * u[1], xy[i][1] + a * along * u[1] + b * across * u[0]]));
+  });
   let total = 0, missed = 0;
   for (let x = -1; x < 101; x += .5) for (let y = -1; y < 101; y += .5) {
     if (!inside(area, [x, y])) continue;
@@ -65,7 +76,7 @@ test("one curved pass covers a narrow coastline and leaves it only for the turns
   const outside = metresOutside(COAST, waypoints);
   assert.ok(outside.withCamera < .1, `${outside.withCamera}`);
   assert.ok(outside.all < 7, `${outside.all}`);   // 3 m before and 3 m after
-  assert.ok(missedPercent(COAST, footprints(waypoints, camera)) < 2);
+  assert.ok(missedPercent(COAST, waypoints, camera) < 2);
 });
 
 test("the camera is on only between SurveyEntry and SurveyExit, with even photo spacing", async () => {
@@ -113,7 +124,7 @@ test("starts near Home and covers simple areas, also a triangle", async () => {
   for (const area of [BLOCK, CORNER, TRIANGLE]) {
     for (const corner of area.slice(0, 2)) {
       const { waypoints, camera } = await plan(area, { home: toLL(corner) });
-      assert.ok(missedPercent(area, footprints(waypoints, camera)) < 1.5);
+      assert.ok(missedPercent(area, waypoints, camera) < 1.5);
       const ends = [waypoints[0], waypoints.at(-1)].map(p => distance(toXY(p), corner));
       assert.ok(ends[0] <= ends[1] + 1);
     }
@@ -127,7 +138,7 @@ test("a round outline with very many corners keeps its shape", async () => {
       return [50 + radius * Math.cos(t), 50 + radius * Math.sin(t)];
     });
     const { waypoints, camera } = await plan(circle);
-    assert.ok(missedPercent(circle, footprints(waypoints, camera)) < 1.5, `${corners} corners, ${radius} m`);
+    assert.ok(missedPercent(circle, waypoints, camera) < 1.5, `${corners} corners, ${radius} m`);
   }
 });
 
@@ -157,12 +168,4 @@ test("refuses crossing sides, unknown planners and flights over 60 minutes", () 
 test("without a choice of planner the server keeps the straight lines", async () => {
   const [missing, lines] = await Promise.all([plan(BLOCK, { planner: undefined }), plan(BLOCK, { planner: "lines" })]);
   assert.deepEqual(missing, lines);
-});
-
-test("a photo's footprint has the camera's size and lies across the flight", () => {
-  const start = { ...toLL([0, 0]), alt_m: 10, type: "SurveyEntry" }, end = { ...toLL([0, 20]), alt_m: 10, type: "SurveyExit" };
-  const [corners] = footprints([start, end], CAMERA);
-  const xy = corners.map(([lat, lon]) => toXY({ lat, lon }));
-  const size = axis => Math.max(...xy.map(p => p[axis])) - Math.min(...xy.map(p => p[axis]));
-  assert.ok(Math.abs(size(0) - 12.105) < .01 && Math.abs(size(1) - 9.079) < .01, `${size(0)} x ${size(1)}`);
 });
