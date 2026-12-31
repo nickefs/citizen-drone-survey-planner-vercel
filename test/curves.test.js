@@ -75,7 +75,7 @@ test("one curved pass covers a narrow coastline and leaves it only for the turns
   assert.ok(Math.abs(trigger_distance_m - 6.8092) < .001);
   const outside = metresOutside(COAST, waypoints);
   assert.ok(outside.withCamera < .1, `${outside.withCamera}`);
-  assert.ok(outside.all < 7, `${outside.all}`);   // 3 m before and 3 m after
+  assert.ok(outside.all < 5, `${outside.all}`);   // 2 m before and 2 m after
   assert.ok(missedPercent(COAST, waypoints, camera) < 2);
 });
 
@@ -146,7 +146,7 @@ test("the time shown before the route is the time of the route", async () => {
   for (const area of [COAST, BLOCK, CORNER]) {
     const home = toLL([0, -10]);
     const { waypoints, camera } = await plan(area, { home });
-    const before = flightTime.estimateCurves(area.map(toLL), home, { camera, alt: 10, turnaround: 3, outside: true });
+    const before = flightTime.estimateCurves(area.map(toLL), home, { camera, alt: 10, turnaround: 2, outside: true });
     assert.ok(Math.abs(before.seconds - flightTime.routeTime(waypoints, home, 10).seconds) < 1);
   }
 });

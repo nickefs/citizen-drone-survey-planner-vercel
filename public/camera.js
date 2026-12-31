@@ -24,7 +24,7 @@
   // Flight altitude above the ground, in metres.
   const ALTITUDE = { value: 10, limits: [1, 40] };
   // Extra distance flown past the area before turning, in metres.
-  const TURNAROUND = { value: 3, limits: [0, 100] };
+  const TURNAROUND = { value: 2, limits: [0, 100] };
 
   // The value as a number, or null if it is empty, not a number or out of range.
   function parseNumber(value, [min, max]) {
