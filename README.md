@@ -69,7 +69,7 @@ The red **Reset** button asks, then clears the area, the home point and the rout
 
 **Type of route** in the page chooses between them. Changing it makes the route on the map again, so the two can be compared. The CSV columns and waypoint types are the same for both.
 
-- **Curves (new)**: every pass follows the shape of the area, for beaches and other strips. It covers the area almost fully, but on areas with branches (Τ or Υ shapes) it takes about twice as long as straight lines and can leave the area. **Not flown yet.**
+- **Curves (new)**: every pass follows the shape of the area, for beaches and other strips. It covers the area almost fully, but on areas with branches (Τ or Υ shapes) it takes two to two and a half times as long as straight lines and can leave the area with the camera on. **Not flown yet.**
 - **Straight lines (old)**: the C++ engine, with parallel lines at the angle that gives the shortest route.
 
 With curves, **Turn outside the area** in the camera and overlap settings chooses where the drone turns. On: the turnaround distance past the edge of the area, as with straight lines. Off: it stays in the area, and where the turn does not fit it turns at the end of the pass.

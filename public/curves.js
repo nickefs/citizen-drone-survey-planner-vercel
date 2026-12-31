@@ -75,13 +75,21 @@
     }
     return result;
   }
-  // Disregard near-collinear end corners when pairing the sides.
+  // Disregard near-collinear end corners when pairing the sides. Every corner left out must be
+  // near the new side, or the many small bends of a densely drawn curve would all be left out.
   function shoreOutline(p, tol) {
-    const q = p.slice();
-    for (let i = q.length - 1; i >= 0 && q.length > 4; i--) {
-      const a = q[(i + q.length - 1) % q.length], v = sub(q[i], a), b = sub(q[(i + 1) % q.length], a);
-      if (dot(v, b) > 0 && dot(v, b) < dot(b, b) && Math.abs(cross(v, unit(b))) < tol) q.splice(i, 1);
+    const kept = p.map((_, i) => i);
+    for (let i = kept.length - 1; i >= 0 && kept.length > 4; i--) {
+      const from = kept[(i + kept.length - 1) % kept.length], to = kept[(i + 1) % kept.length];
+      const a = p[from], b = sub(p[to], a);
+      let near = true;
+      for (let k = (from + 1) % p.length; near && k !== to; k = (k + 1) % p.length) {
+        const v = sub(p[k], a);
+        near = dot(v, b) > 0 && dot(v, b) < dot(b, b) && Math.abs(cross(v, unit(b))) < tol;
+      }
+      if (near) kept.splice(i, 1);
     }
+    const q = kept.map(i => p[i]);
     return valid(q) ? q : p;
   }
 

@@ -120,10 +120,15 @@ test("starts near Home and covers simple areas, also a triangle", async () => {
   }
 });
 
-test("an outline with corners under 1 m apart keeps its shape", async () => {
-  const circle = Array.from({ length: 200 }, (_, i) => [50 + 28 * Math.cos(i * Math.PI / 100), 50 + 28 * Math.sin(i * Math.PI / 100)]);
-  const { waypoints, camera } = await plan(circle);
-  assert.ok(missedPercent(circle, footprints(waypoints, camera)) < 1.5);
+test("a round outline with very many corners keeps its shape", async () => {
+  for (const [corners, radius] of [[200, 28], [200, 36], [160, 28]]) {
+    const circle = Array.from({ length: corners }, (_, i) => {
+      const t = 2 * Math.PI * i / corners;
+      return [50 + radius * Math.cos(t), 50 + radius * Math.sin(t)];
+    });
+    const { waypoints, camera } = await plan(circle);
+    assert.ok(missedPercent(circle, footprints(waypoints, camera)) < 1.5, `${corners} corners, ${radius} m`);
+  }
 });
 
 test("the time shown before the route is the time of the route", async () => {
