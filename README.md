@@ -161,6 +161,7 @@ citizen-drone-survey-planner-vercel/
 │   ├── camera.js         # camera and overlap defaults
 │   ├── curves.js         # passes that follow the area (from the Beach Lab prototype)
 │   ├── arrows.js         # arrows for the direction of flight
+│   ├── map-view.js       # free space on the map for the route
 │   ├── flight-time.js    # flight-time estimate
 │   ├── gesture.js        # touch handling on the map
 │   └── app.css
