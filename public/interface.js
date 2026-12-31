@@ -30,6 +30,8 @@
       polygon: polygon?.map(point => [Number(point.lat.toFixed(7)), Number(point.lon.toFixed(7))]) || null,
       home: homeLatLng ? [Number(homeLatLng.lat.toFixed(7)), Number(homeLatLng.lng.toFixed(7))] : null,
       settings: settingIds.map(id => document.getElementById(id).value),
+      planner,
+      outside: outsideInput.checked,
       routeReady: lastWaypoints.length > 0,
       center: [map.getCenter().lat, map.getCenter().lng],
       zoom: map.getZoom()
@@ -47,6 +49,10 @@
         if (index < plan.settings.length && Number.isFinite(value)) document.getElementById(id).value = String(value);
       });
       updateGsdReadout();
+      if (typeof plan.outside === 'boolean') outsideInput.checked = plan.outside;
+      // Links made before the choice of planner had straight lines.
+      planner = plan.planner === 'curves' ? 'curves' : 'lines';
+      showPlanner();
       if (Array.isArray(plan.polygon) && plan.polygon.length >= 3 && plan.polygon.length <= 200 && plan.polygon.every(point => Array.isArray(point) && point.length === 2 && Number.isFinite(point[0]) && Number.isFinite(point[1]) && Math.abs(point[0]) <= 90 && Math.abs(point[1]) <= 180)) {
         map.fire(L.Draw.Event.CREATED, { layer: L.polygon(plan.polygon) });
       }
@@ -215,9 +221,12 @@
     const camera = readCameraSettings();   // null while a value is wrong, like turnaround
     const turnaround = readTurnaround();
     const settingsOk = camera && turnaround !== null;
-    let estimate = polygon && settingsOk ? flightTime.estimatePolygon(polygon, home, {
-      camera, alt, turnaround
-    }) : null;
+    let estimate = null;
+    if (polygon && settingsOk) {
+      const options = { camera, alt, turnaround, outside: outsideInput.checked };
+      if (planner === 'curves') estimate = flightTime.estimateCurves(polygon, home, options);
+      if (!estimate) estimate = flightTime.estimatePolygon(polygon, home, options);
+    }
     if (estimate && points.length) {
       const exact = flightTime.routeTime(points, home, Number(points[0].alt_m) || alt);
       estimate = { ...estimate, seconds: exact.seconds, distance: exact.distance };
@@ -258,7 +267,7 @@
     meterFrame = requestAnimationFrame(() => { meterFrame = 0; refreshFlightMeter(); });
   }
   settingIds.forEach(id => document.getElementById(id).addEventListener('input', refreshFlightMeterSoon));
-  ['survey:home', 'survey:route', 'survey:clear', 'survey:language'].forEach(name => document.addEventListener(name, refreshFlightMeterSoon));
+  ['survey:home', 'survey:route', 'survey:clear', 'survey:language', 'survey:planner'].forEach(name => document.addEventListener(name, refreshFlightMeterSoon));
   map.on(L.Draw.Event.CREATED, refreshFlightMeterSoon);
   map.on(L.Draw.Event.DELETED, refreshFlightMeterSoon);
   refreshFlightMeterSoon();
@@ -482,8 +491,20 @@
   let selectedIndex = 0;
   let pageIndex = 0;
   const PAGE_SIZE = 20;
-  function waypointType(type) {
-    const value = String(type || 'Waypoint');
+  // Points that only shape a curve: exported as Turnaround, but inside a pass and with the camera on.
+  let curvePoints = new Set();
+  function findCurvePoints(waypoints) {
+    const found = new Set();
+    let inPass = false;
+    waypoints.forEach(point => {
+      if (point.type === 'SurveyEntry') inPass = true;
+      else if (point.type === 'SurveyExit') inPass = false;
+      else if (inPass && point.type === 'Turnaround') found.add(point);
+    });
+    return found;
+  }
+  function waypointType(point) {
+    const value = curvePoints.has(point) ? 'CurvePoint' : String(point.type || 'Waypoint');
     const key = `type.${value}`;
     return ui.t(key) === key ? value.replace(/([a-z])([A-Z])/g, '$1 $2') : ui.t(key);
   }
@@ -504,13 +525,13 @@
       const button = document.createElement('button');
       button.type = 'button';
       button.setAttribute('aria-current', String(index === selectedIndex));
-      button.setAttribute('aria-label', ui.t('waypoints.label', { number: index + 1, type: waypointType(waypoint.type) }));
+      button.setAttribute('aria-label', ui.t('waypoints.label', { number: index + 1, type: waypointType(waypoint) }));
       const number = document.createElement('span');
       number.className = 'waypoint-index';
       number.textContent = String(index + 1).padStart(2, '0');
       const type = document.createElement('span');
       type.className = 'waypoint-type';
-      type.textContent = waypointType(waypoint.type);
+      type.textContent = waypointType(waypoint);
       const altitude = document.createElement('span');
       altitude.className = 'waypoint-alt';
       altitude.textContent = `${waypoint.alt_m} m`;
@@ -528,7 +549,7 @@
     const point = points[index];
     selectedWaypoint.replaceChildren();
     const title = document.createElement('strong');
-    title.textContent = `#${index + 1} ${waypointType(point.type)}`;
+    title.textContent = `#${index + 1} ${waypointType(point)}`;
     const altitude = document.createElement('span');
     altitude.textContent = ui.t('waypoints.altitude', { altitude: point.alt_m });
     const coordinates = document.createElement('small');
@@ -552,7 +573,23 @@
   }
   prevButton.addEventListener('click', () => { pageIndex--; renderList(); });
   nextButton.addEventListener('click', () => { pageIndex++; renderList(); });
+  // The ground each photo covers, under the route. Where photos overlap the colour gets stronger,
+  // and a gap stays without colour. Drawn on a canvas, because a route can have over 1000 photos.
+  map.createPane('photos').style.zIndex = 390;
+  map.getPane('photos').style.pointerEvents = 'none';
+  const photoCanvas = L.canvas({ pane: 'photos' });
+  const photoLayer = L.layerGroup().addTo(map);
+  function showPhotos(waypoints, camera) {
+    photoLayer.clearLayers();
+    surveyPhotos.footprints(waypoints, camera).forEach(corners => {
+      L.polygon(corners, {
+        renderer: photoCanvas, interactive: false, smoothFactor: 0,
+        color: '#fff', weight: 1, opacity: .55, fillColor: '#2f9bff', fillOpacity: .22
+      }).addTo(photoLayer);
+    });
+  }
   document.addEventListener('survey:clear', () => {
+    photoLayer.clearLayers();
     setAreaCornersLocked(false);
     points = [];
     markers = [];
@@ -564,11 +601,13 @@
     document.getElementById('routeDistance').textContent = '0 m';
   });
   function isKeyWaypoint(point, index) {
-    return index === 0 || index === points.length - 1 || point.type === 'Turnaround' || point.type === 'SurveyEntry';
+    return index === 0 || index === points.length - 1 || point.type === 'SurveyEntry' || (point.type === 'Turnaround' && !curvePoints.has(point));
   }
   document.addEventListener('survey:route', event => {
     setAreaCornersLocked(true);
     points = event.detail.waypoints;
+    curvePoints = findCurvePoints(points);
+    showPhotos(points, event.detail.camera);
     selectedMarker = null;
     selectedIndex = 0;
     pageIndex = 0;
@@ -579,7 +618,7 @@
       const marker = L.circleMarker([point.lat, point.lon], { radius: 3.5, color: '#fff', fillColor: '#111113', fillOpacity: 1, weight: 1.5 });
       if (isKeyWaypoint(point, index)) marker.addTo(surveyLayer);
       const popup = document.createElement('div');
-      popup.textContent = `#${index + 1} ${waypointType(point.type)} · ${point.alt_m} m`;
+      popup.textContent = `#${index + 1} ${waypointType(point)} · ${point.alt_m} m`;
       marker.bindPopup(popup);
       marker.on('click', () => selectWaypoint(index));
       return marker;
@@ -600,7 +639,7 @@
       marker.getElement()?.setAttribute('title', title);
     }));
     if (!points.length) return;
-    markers.forEach((marker, index) => marker.setPopupContent(`#${index + 1} ${waypointType(points[index].type)} · ${points[index].alt_m} m`));
+    markers.forEach((marker, index) => marker.setPopupContent(`#${index + 1} ${waypointType(points[index])} · ${points[index].alt_m} m`));
     mapSummaryText.textContent = ui.t('waypoints.summary', { count: points.length, distance: routeDistance(points) });
     selectWaypoint(selectedIndex);
   });

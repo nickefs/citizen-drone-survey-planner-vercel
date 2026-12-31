@@ -5,6 +5,7 @@
 // Home, fly the survey at 2 m/s, then RTL (climb to 15 m, fly home, land).
 // Change them here if the drone's parameters change.
 (function (root) {
+  const curves = typeof module !== 'undefined' ? require('./curves') : root.curves;
   const FLIGHT = {
     surveySpeed: 2.0,     // DO_CHANGE_SPEED set by the companion converter (m/s)
     climbSpeed: 2.5,      // WPNAV_SPEED_UP
@@ -52,7 +53,8 @@
     if (!points.length) return { seconds: 0, distance: 0 };
     const start = home || points[0];
     const proj = projector(start);
-    const xy = [{ x: 0, y: 0 }, ...points.map(proj.toXY)];
+    // Without the photo points: the Raspberry Pi drops them, and legs under 0.5 m do not count below.
+    const xy = [{ x: 0, y: 0 }, ...points.filter(p => p.type !== 'InteriorTrigger').map(proj.toXY)];
     let seconds = FLIGHT.armTakeoffExtra + alt / FLIGHT.climbSpeed;
     let distance = 0;
     let corners = 0;
@@ -144,22 +146,37 @@
     return Math.max(0.5, footprintW * (1 - camera.side_overlap_pct / 100));
   }
 
+  // Area and line spacing, and for an area far over the limit a rough time instead of a plan.
+  function measure(polygon, home, opts) {
+    const proj = projector(home || polygon[0]);
+    const poly = polygon.map(proj.toXY);
+    const spacing = lineSpacing(opts.camera, opts.alt);
+    const area = polygonAreaM2(poly);
+    const size = axis => Math.max(...poly.map(p => p[axis])) - Math.min(...poly.map(p => p[axis]));
+    const distance = Math.max(area / spacing, size('x'), size('y'));
+    const seconds = distance / FLIGHT.surveySpeed;
+    const rough = seconds > 2 * MAX_PLAN_MINUTES * 60 ? { seconds, distance, area, lines: 0, rough: true } : null;
+    return { proj, poly, spacing, area, rough };
+  }
+
+  // Estimate for the curved passes: it plans the route itself, without choosing the first photos.
+  // null if the area cannot be used for curved passes.
+  function estimateCurves(polygon, home, opts) {
+    if (!polygon || polygon.length < 3 || !curves.isUsable(polygon)) return null;
+    const { area, rough } = measure(polygon, home, opts);
+    if (rough) return rough;
+    const plan = curves.planCurves(polygon, home, { ...opts, photos: false });
+    return { ...routeTime(plan.waypoints, home, opts.alt), area, lines: plan.passes };
+  }
+
   // Estimate for a polygon that has not been sent to the engine yet. Like the engine it
   // tries line angles and start corners and keeps the shortest route from Home.
   // polygon: [{lat, lon}] (3+), home: {lat, lon} or null.
   // For an area far over the limit it returns only a rough time (rough: true), without trying the lines.
   function estimatePolygon(polygon, home, opts) {
     if (!polygon || polygon.length < 3) return null;
-    const origin = home || polygon[0];
-    const proj = projector(origin);
-    const poly = polygon.map(proj.toXY);
-    const spacing = lineSpacing(opts.camera, opts.alt);
-    const area = polygonAreaM2(poly);
-    const size = axis => Math.max(...poly.map(p => p[axis])) - Math.min(...poly.map(p => p[axis]));
-    const roughDistance = Math.max(area / spacing, size('x'), size('y'));
-    if (roughDistance / FLIGHT.surveySpeed > 2 * MAX_PLAN_MINUTES * 60) {
-      return { seconds: roughDistance / FLIGHT.surveySpeed, distance: roughDistance, area, lines: 0, rough: true };
-    }
+    const { proj, poly, spacing, area, rough } = measure(polygon, home, opts);
+    if (rough) return rough;
     const homeXY = { x: 0, y: 0 };
     let best = null;
     const tryAngle = angle => {
@@ -212,7 +229,7 @@
     return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   }
 
-  const api = { FLIGHT, RED_MINUTES, BATTERY_MINUTES, MAX_PLAN_MINUTES, SAFE_SHARE, CAUTION_SHARE, routeTime, estimatePolygon, isTooLong, fixedSeconds, budget, lineSpacing, formatMinutes };
+  const api = { FLIGHT, RED_MINUTES, BATTERY_MINUTES, MAX_PLAN_MINUTES, SAFE_SHARE, CAUTION_SHARE, routeTime, estimatePolygon, estimateCurves, isTooLong, fixedSeconds, budget, lineSpacing, formatMinutes };
   if (typeof module !== 'undefined') module.exports = api;
   if (typeof window !== 'undefined') root.flightTime = api;
 })(typeof window !== 'undefined' ? window : globalThis);
