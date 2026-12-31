@@ -46,6 +46,7 @@
   <script src="/camera.js"></script>
   <script src="/curves.js"></script>
   <script src="/photos.js"></script>
+  <script src="/arrows.js"></script>
   <script src="/flight-time.js"></script>
 
   <script>
@@ -368,11 +369,16 @@
     const surveyLayer = new L.FeatureGroup();
     map.addLayer(surveyLayer);
 
+    // The outline of the area. With a route on the map it is dashed and white, without a fill,
+    // so that it does not look like the route and the ground stays visible.
+    const AREA_STYLE = { color: '#111113', weight: 2, dashArray: null, fillColor: '#fff', fillOpacity: .08 };
+    const AREA_STYLE_WITH_ROUTE = { color: '#fff', weight: 3, dashArray: '10 8', fillOpacity: 0 };
+
     // Events
     map.on(L.Draw.Event.CREATED, e => {
       const layer = e.layer;
       drawnItems.clearLayers();
-      layer.setStyle({ color: '#111113', weight: 2, fillColor: '#fff', fillOpacity: .08 });
+      layer.setStyle(AREA_STYLE);
       layer.feature = layer.feature || { type:'Feature', properties:{} };
       layer.feature.properties.type = guessType(layer);
       layer.feature.properties.alt_m = DEFAULT_ALT;
@@ -384,7 +390,7 @@
 
     map.on(L.Draw.Event.EDITED, e => {
       e.layers.eachLayer(layer => {
-        layer.setStyle({ color: '#111113', weight: 2, fillColor: '#fff', fillOpacity: .08 });
+        layer.setStyle(AREA_STYLE);
         layer.feature = layer.feature || { type:'Feature', properties:{} };
         if (!layer.feature.properties.type)
           layer.feature.properties.type = guessType(layer);
