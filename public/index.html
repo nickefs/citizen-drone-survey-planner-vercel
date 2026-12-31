@@ -46,6 +46,7 @@
   <script src="/camera.js"></script>
   <script src="/curves.js"></script>
   <script src="/arrows.js"></script>
+  <script src="/map-view.js"></script>
   <script src="/flight-time.js"></script>
 
   <script>
@@ -278,6 +279,29 @@
       return size.x <= 760 && size.y >= 450
         ? { paddingTopLeft: [28, 125], paddingBottomRight: [28, 200] }
         : { padding: [28, 28] };
+    }
+    // Shows the whole route as large as possible, without hiding any of it under the buttons.
+    function showWholeRoute() {
+      if (!lastWaypoints.length) return;
+      const pane = document.getElementById('map').getBoundingClientRect();
+      const box = selector => {
+        const rect = document.querySelector(selector).getBoundingClientRect();
+        return rect.height ? { left: rect.left - pane.left, top: rect.top - pane.top, bottom: rect.bottom - pane.top } : null;
+      };
+      const controls = {
+        top: Math.max(0, ...['.map-top', '#mapGsd'].map(selector => box(selector)?.bottom ?? 0)),
+        actions: box('#areaDrawControls')?.top ?? pane.height,
+        info: box('.map-bottom-right')
+      };
+      const bounds = routeViewBounds(lastWaypoints);
+      // The map zooms in full steps. For this view quarter steps are allowed, to use the space.
+      const { zoomSnap } = map.options;
+      map.options.zoomSnap = .25;
+      const views = mapView.freeAreas({ width: pane.width, height: pane.height }, controls)
+        .map(area => ({ paddingTopLeft: [area.left, area.top], paddingBottomRight: [area.right, area.bottom] }));
+      const zoom = view => map.getBoundsZoom(bounds, false, L.point(view.paddingTopLeft).add(view.paddingBottomRight));
+      map.fitBounds(bounds, views.length ? views.reduce((best, view) => zoom(view) > zoom(best) ? view : best) : mapPadding());
+      map.options.zoomSnap = zoomSnap;
     }
     ui.message(routeStatus, 'route.start');
     ui.message(areaStatus, 'area.none');
@@ -529,7 +553,6 @@
         lastCamera = data.camera;
         surveyLayer.clearLayers();
         document.dispatchEvent(new CustomEvent('survey:route', { detail: { waypoints: data.waypoints } }));
-        map.fitBounds(routeViewBounds(data.waypoints), mapPadding());
         waypointCount.textContent = String(lastWaypoints.length);
         routeResult.hidden = false;
         exportBtn.disabled = false;
@@ -547,6 +570,7 @@
           generateBtn.disabled = false;
           generateBtn.querySelector('span').textContent = '→';
           document.dispatchEvent(new Event('survey:status'));
+          showWholeRoute();   // last, when the buttons and texts on the map have their final size
         }
       }
     }

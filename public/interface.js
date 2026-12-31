@@ -77,7 +77,7 @@
     requestAnimationFrame(() => map.invalidateSize());
     setTimeout(() => {
       map.invalidateSize();
-      if (expanded && lastWaypoints.length) map.fitBounds(routeViewBounds(lastWaypoints), mapPadding());
+      if (lastWaypoints.length) showWholeRoute();
       else if (expanded && drawnItems.getLayers().length) map.fitBounds(drawnItems.getBounds(), mapPadding());
     }, 150);
   }
