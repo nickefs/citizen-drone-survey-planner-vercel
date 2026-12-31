@@ -67,7 +67,7 @@ The red **Reset** button asks, then clears the area, the home point and the rout
 
 ## Two ways to make the route
 
-**Type of route** in the page chooses between them. Changing it makes the route on the map again, so the two can be compared. The CSV columns and waypoint types are the same for both.
+**Type of route** in the page chooses between them. The page starts with straight lines. Changing it makes the route on the map again, so the two can be compared. The CSV columns and waypoint types are the same for both.
 
 - **Curves (new)**: every pass follows the shape of the area, for beaches and other strips. It covers the area almost fully, but on areas with branches (Τ or Υ shapes) it takes two to two and a half times as long as straight lines and can leave the area with the camera on. **Not flown yet.**
 - **Straight lines (old)**: the C++ engine, with parallel lines at the angle that gives the shortest route.
