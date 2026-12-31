@@ -17,7 +17,7 @@ using nqt::distance;
 
 namespace {
 constexpr double kDefaultAltitude_m = 10.0;
-constexpr double kDefaultTurnaround_m = 3.0;
+constexpr double kDefaultTurnaround_m = 2.0;
 
 bool readDoubleArg(int argc, char* argv[], int& i, double& out) {
     if (i + 1 >= argc) return false;

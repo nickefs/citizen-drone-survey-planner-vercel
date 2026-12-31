@@ -61,13 +61,13 @@ The main button on the map always does the next step.
 2. Press **Set takeoff point** and click where the drone will take off.
 3. Press **Flight settings ↓** to check the altitude and the other settings.
 4. Press **Generate route** and review the route on the map. The black line is the route, with arrows for the direction of flight, and the dashed white line is the area.
-5. Press **Download CSV**. If the flight is too long for the battery, the page warns first. Over 60 minutes no route is generated.
+5. Press **Download waypoints** to save the route as a CSV file. If the flight is too long for the battery, the page warns first. Over 60 minutes no route is generated.
 
 The red **Reset** button asks, then clears the area, the home point and the route. The altitude and camera settings stay.
 
 ## Two ways to make the route
 
-**Type of route** in the page chooses between them. The page starts with straight lines. Changing it makes the route on the map again, so the two can be compared. The CSV columns and waypoint types are the same for both.
+**Type of route** in the page chooses between them. The page starts with curves. Changing it makes the route on the map again, so the two can be compared. The CSV columns and waypoint types are the same for both.
 
 - **Curves (new)**: every pass follows the shape of the area, for beaches and other strips. It covers the area almost fully, but on areas with branches (Τ or Υ shapes) it takes two to two and a half times as long as straight lines and can leave the area with the camera on. **Not flown yet.**
 - **Straight lines (old)**: the C++ engine, with parallel lines at the angle that gives the shortest route.
@@ -140,7 +140,7 @@ The default camera is set in one place, `public/camera.js`. The page and the ser
 | Focal length | 3.04 mm |
 | Image width | 3280 px |
 | Image height | 2464 px |
-| Turnaround distance | 3 m |
+| Turnaround distance | 2 m |
 
 Grid spacing and trigger distance are calculated automatically from the camera model, altitude and overlap.
 
@@ -249,11 +249,11 @@ Example request body:
     "lat": 39.1012,
     "lon": 26.4398
   },
-  "turnaround_m": 3
+  "turnaround_m": 2
 }
 ```
 
-Home is required. `altitude_m` (default 10), `turnaround_m` (default 3) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. An altitude (1–40 m), camera or turnaround value that is empty or outside the accepted range (in the same file) returns error 400. So does a flight over 60 minutes (`MAX_PLAN_MINUTES` in `public/flight-time.js`).
+Home is required. `altitude_m` (default 10), `turnaround_m` (default 2) and `camera` are optional; `camera` takes the same field names as `public/camera.js`. An altitude (1–40 m), camera or turnaround value that is empty or outside the accepted range (in the same file) returns error 400. So does a flight over 60 minutes (`MAX_PLAN_MINUTES` in `public/flight-time.js`).
 
 The response contains an ordered `waypoints` array with latitude, longitude, altitude and waypoint type, and `trigger_distance_m`, the photo spacing in metres. It also contains `camera`, the values used for the route. The CSV export repeats the spacing (`trigger_m`) and the camera (`sensor_w_mm`, `sensor_h_mm`, `focal_mm`, `image_w_px`, `image_h_px`) on every line, so the companion computer needs no camera settings of its own.
 

@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { runSurvey } = require("../lib/run-survey");
 const { readFileSync } = require("node:fs");
 const path = require("node:path");
-const { CAMERA, OVERLAP, LIMITS, ALTITUDE } = require("../public/camera");
+const { CAMERA, OVERLAP, LIMITS, ALTITUDE, TURNAROUND } = require("../public/camera");
 
 const polygon = [
   { lat: 39.1010, lon: 26.4395 },
@@ -64,9 +64,10 @@ test("rejects a wrong turnaround, and uses the default only when it is missing",
   for (const turnaround_m of ["", "abc", null, NaN, -1, 101]) {
     assert.throws(() => run({ turnaround_m }), { status: 400, message: /Invalid turnaround value/ });
   }
-  const [missing, three, zero] = await Promise.all([run({}), run({ turnaround_m: 3 }), run({ turnaround_m: 0 })]);
-  assert.deepEqual(missing, three);
-  assert.notDeepEqual(zero.waypoints, three.waypoints);
+  assert.equal(TURNAROUND.value, 2);
+  const [missing, two, zero] = await Promise.all([run({}), run({ turnaround_m: 2 }), run({ turnaround_m: 0 })]);
+  assert.deepEqual(missing, two);
+  assert.notDeepEqual(zero.waypoints, two.waypoints);
 });
 
 test("never plans above 40 m, and uses the default altitude only when it is missing", async () => {
