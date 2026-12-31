@@ -573,8 +573,8 @@
   }
   prevButton.addEventListener('click', () => { pageIndex--; renderList(); });
   nextButton.addEventListener('click', () => { pageIndex++; renderList(); });
-  // The ground each photo covers, under the route. Where photos overlap the colour gets stronger,
-  // and a gap stays without colour. Drawn on a canvas, because a route can have over 1000 photos.
+  // The ground each photo covers, as a soft white outline under the route, so that the ground
+  // stays visible. Drawn on a canvas, because a route can have over 1000 photos.
   map.createPane('photos').style.zIndex = 390;
   map.getPane('photos').style.pointerEvents = 'none';
   const photoCanvas = L.canvas({ pane: 'photos' });
@@ -584,7 +584,7 @@
     surveyPhotos.footprints(waypoints, camera).forEach(corners => {
       L.polygon(corners, {
         renderer: photoCanvas, interactive: false, smoothFactor: 0,
-        color: '#fff', weight: 1, opacity: .55, fillColor: '#2f9bff', fillOpacity: .22
+        color: '#fff', weight: 1, opacity: .6, fill: false
       }).addTo(photoLayer);
     });
   }
