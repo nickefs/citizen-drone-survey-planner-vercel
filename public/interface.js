@@ -172,6 +172,7 @@
   let areaCornersLocked = false;
   function setAreaCornersLocked(locked) {
     areaCornersLocked = locked;
+    drawnItems.eachLayer(layer => layer.setStyle(locked ? AREA_STYLE_WITH_ROUTE : AREA_STYLE));
     areaHandles.eachLayer(marker => {
       if (locked) marker.dragging.disable();
       else marker.dragging.enable();
@@ -573,23 +574,27 @@
   }
   prevButton.addEventListener('click', () => { pageIndex--; renderList(); });
   nextButton.addEventListener('click', () => { pageIndex++; renderList(); });
-  // The ground each photo covers, as a soft white outline under the route, so that the ground
-  // stays visible. Drawn on a canvas, because a route can have over 1000 photos.
-  map.createPane('photos').style.zIndex = 390;
-  map.getPane('photos').style.pointerEvents = 'none';
-  const photoCanvas = L.canvas({ pane: 'photos' });
-  const photoLayer = L.layerGroup().addTo(map);
-  function showPhotos(waypoints, camera) {
-    photoLayer.clearLayers();
-    surveyPhotos.footprints(waypoints, camera).forEach(corners => {
-      L.polygon(corners, {
-        renderer: photoCanvas, interactive: false, smoothFactor: 0,
-        color: '#fff', weight: 1, opacity: .6, fill: false
-      }).addTo(photoLayer);
+  // Small arrows on the route that show the direction of flight. Their size and distance are in
+  // pixels, so they are placed again after every zoom.
+  map.createPane('arrows').style.zIndex = 405;
+  map.getPane('arrows').style.pointerEvents = 'none';
+  const arrowCanvas = L.canvas({ pane: 'arrows' });
+  const arrowLayer = L.layerGroup().addTo(map);
+  function showArrows() {
+    arrowLayer.clearLayers();
+    if (points.length < 2) return;
+    const zoom = map.getZoom();
+    const path = points.map(point => map.project([point.lat, point.lon], zoom));
+    routeArrows.place(points, path).forEach(shape => {
+      L.polygon(shape.map(point => map.unproject(point, zoom)), {
+        renderer: arrowCanvas, interactive: false, smoothFactor: 0,
+        color: '#fff', weight: 1.25, fillColor: '#111113', fillOpacity: 1
+      }).addTo(arrowLayer);
     });
   }
+  map.on('zoomend', showArrows);
   document.addEventListener('survey:clear', () => {
-    photoLayer.clearLayers();
+    arrowLayer.clearLayers();
     setAreaCornersLocked(false);
     points = [];
     markers = [];
@@ -607,7 +612,6 @@
     setAreaCornersLocked(true);
     points = event.detail.waypoints;
     curvePoints = findCurvePoints(points);
-    showPhotos(points, event.detail.camera);
     selectedMarker = null;
     selectedIndex = 0;
     pageIndex = 0;
@@ -623,6 +627,7 @@
       marker.on('click', () => selectWaypoint(index));
       return marker;
     });
+    showArrows();
     const distance = routeDistance(points);
     document.getElementById('routeDistance').textContent = distance;
     mapSummaryText.textContent = ui.t('waypoints.summary', { count: points.length, distance });

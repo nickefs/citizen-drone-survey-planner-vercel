@@ -60,7 +60,7 @@ The main button on the map always does the next step.
 1. Press **Draw area**, click the map to place the corners, then press **Finish area**. From far away the page asks you to zoom in first.
 2. Press **Set takeoff point** and click where the drone will take off.
 3. Press **Flight settings ↓** to check the altitude and the other settings.
-4. Press **Generate route** and review the route on the map. The thin white outlines show about what each photo covers: where they cross the photos overlap, and a spot outside all of them is not photographed.
+4. Press **Generate route** and review the route on the map. The black line is the route, with arrows for the direction of flight, and the dashed white line is the area.
 5. Press **Download CSV**. If the flight is too long for the battery, the page warns first. Over 60 minutes no route is generated.
 
 The red **Reset** button asks, then clears the area, the home point and the route. The altitude and camera settings stay.
@@ -100,7 +100,6 @@ The Raspberry Pi drops the `InteriorTrigger` points and uses `trigger_m`, so the
 - Home-aware survey start selection using the actual first waypoint; Home is not exported as a takeoff or return waypoint
 - Turnaround and interior trigger waypoints
 - Passes that follow a curved area, or straight parallel lines
-- The ground covered by each photo, on the map
 - CSV waypoint export with the photo spacing and camera values
 - English and Greek interface, light and dark themes, phone layout
 - Runs on Vercel or with Docker
@@ -161,7 +160,7 @@ citizen-drone-survey-planner-vercel/
 │   ├── preferences.js    # English / Greek texts, light / dark theme
 │   ├── camera.js         # camera and overlap defaults
 │   ├── curves.js         # passes that follow the area (from the Beach Lab prototype)
-│   ├── photos.js         # the ground covered by each photo
+│   ├── arrows.js         # arrows for the direction of flight
 │   ├── flight-time.js    # flight-time estimate
 │   ├── gesture.js        # touch handling on the map
 │   └── app.css
