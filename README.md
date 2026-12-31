@@ -60,10 +60,30 @@ The main button on the map always does the next step.
 1. Press **Draw area**, click the map to place the corners, then press **Finish area**. From far away the page asks you to zoom in first.
 2. Press **Set takeoff point** and click where the drone will take off.
 3. Press **Flight settings ↓** to check the altitude and the other settings.
-4. Press **Generate route** and review the route on the map.
+4. Press **Generate route** and review the route on the map. The thin white outlines show about what each photo covers: where they cross the photos overlap, and a spot outside all of them is not photographed.
 5. Press **Download CSV**. If the flight is too long for the battery, the page warns first. Over 60 minutes no route is generated.
 
 The red **Reset** button asks, then clears the area, the home point and the route. The altitude and camera settings stay.
+
+## Two ways to make the route
+
+**Type of route** in the page chooses between them. The page starts with straight lines. Changing it makes the route on the map again, so the two can be compared. The CSV columns and waypoint types are the same for both.
+
+- **Curves (new)**: every pass follows the shape of the area, for beaches and other strips. It covers the area almost fully, but on areas with branches (Τ or Υ shapes) it takes two to two and a half times as long as straight lines and can leave the area with the camera on. **Not flown yet.**
+- **Straight lines (old)**: the C++ engine, with parallel lines at the angle that gives the shortest route.
+
+With curves, **Turn outside the area** in the camera and overlap settings chooses where the drone turns. On: the turnaround distance past the edge of the area, as with straight lines. Off: it stays in the area, and where the turn does not fit it turns at the end of the pass.
+
+### Waypoint types in the CSV
+
+| Type | Meaning |
+| --- | --- |
+| `SurveyEntry` | Start of a photo run. Camera on, first photo |
+| `InteriorTrigger` | A photo, `trigger_m` after the previous one |
+| `SurveyExit` | End of a photo run. Camera off |
+| `Turnaround` | Outside a run: a turning point, camera off. Between a `SurveyEntry` and its `SurveyExit`: a point that shapes the curve, camera on |
+
+The Raspberry Pi drops the `InteriorTrigger` points and uses `trigger_m`, so the points that shape a curve cannot have that type.
 
 ## Features
 
@@ -79,6 +99,8 @@ The red **Reset** button asks, then clears the area, the home point and the rout
 - Automatic search for an efficient survey grid angle
 - Home-aware survey start selection using the actual first waypoint; Home is not exported as a takeoff or return waypoint
 - Turnaround and interior trigger waypoints
+- Passes that follow a curved area, or straight parallel lines
+- The ground covered by each photo, on the map
 - CSV waypoint export with the photo spacing and camera values
 - English and Greek interface, light and dark themes, phone layout
 - Runs on Vercel or with Docker
@@ -104,7 +126,7 @@ Generated Waypoints
 Map visualization / CSV export
 ```
 
-The frontend sends the polygon to `POST /api/survey`. On Vercel a serverless function handles it, and locally the Express server does. Both launch the compiled C++ `survey_cli` program. The C++ engine calculates the survey geometry and returns the generated waypoints as JSON.
+The frontend sends the polygon to `POST /api/survey`. On Vercel a serverless function handles it, and locally the Express server does. Both launch the compiled C++ `survey_cli` program. The C++ engine calculates the survey geometry and returns the generated waypoints as JSON. This is the route with straight lines. Curved routes are calculated in Node.js by `public/curves.js`, which the page also uses for the flight-time estimate.
 
 ## Default Survey Configuration
 
@@ -132,12 +154,14 @@ citizen-drone-survey-planner-vercel/
 ├── api/                  # Vercel functions: /api/survey, /api/ping
 ├── cpp/                  # C++ survey engine
 ├── docs/screenshots/
-├── lib/run-survey.js     # checks the request and runs the C++ engine
+├── lib/run-survey.js     # checks the request and runs the chosen planner
 ├── public/
 │   ├── index.html        # page, map and CSV export
 │   ├── interface.js      # drawing, guided steps, waypoint list
 │   ├── preferences.js    # English / Greek texts, light / dark theme
 │   ├── camera.js         # camera and overlap defaults
+│   ├── curves.js         # passes that follow the area (from the Beach Lab prototype)
+│   ├── photos.js         # the ground covered by each photo
 │   ├── flight-time.js    # flight-time estimate
 │   ├── gesture.js        # touch handling on the map
 │   └── app.css
